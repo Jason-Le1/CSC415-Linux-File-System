@@ -59,7 +59,7 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 	LBAread(VCBPtr, 1, 0);
 
 	//check for the signature if it's matching the initialized one
-	if(VCBPtr->type[0] = SIGNATURE){
+	if(VCBPtr->type[0] == SIGNATURE){
 		printf("Volume already initialized\n");
 		return 0;
 	}
