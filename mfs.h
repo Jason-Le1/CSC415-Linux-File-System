@@ -2,7 +2,7 @@
 * Class::  CSC-415-0# Spring 2024
 * Name::
 * Student IDs::
-* GitHub-Name::
+* GitHub-Name:: 
 * Group-Name::
 * Project:: Basic File System
 *
@@ -28,6 +28,8 @@
 #define FT_REGFILE	DT_REG
 #define FT_DIRECTORY DT_DIR
 #define FT_LINK	DT_LNK
+#define MAX_NAME_LENGTH 50  
+
 
 #ifndef uint64_t
 typedef u_int64_t uint64_t;
@@ -91,5 +93,26 @@ struct fs_stat
 
 int fs_stat(const char *path, struct fs_stat *buf);
 
+
+
+typedef struct {
+    time_t timeCreated; //time when the file was created
+    time_t timeModified; //time when the file was last modified
+    unsigned int size; //file size in bytes
+    unsigned int location; //start block
+    unsigned short fileType; //file type
+	char name[MAX_NAME_LENGTH];  //File name
+} FileDirectory;
+
+int initMap(); // set up the bitmap
+
+int checkBlock(int num);   // 0 will mean it is free and 1 will mean it is in use
+
+int allocateBlock(); // allocate a free block
+
+int freeBlock(int num); //free a specific block
+
+
+ 
 #endif
 
