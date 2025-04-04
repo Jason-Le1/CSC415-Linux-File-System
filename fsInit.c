@@ -63,8 +63,16 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 		printf("Volume already initialized\n");
 		return 0;
 	}
-
 	
+
+	VCBPtr->totalBlocks = numberOfBlocks;
+	VCBPtr->blockSize = blockSize;
+	
+
+	LBAwrite(VCBPtr, 1, 0);
+
+
+
 	return 0;
 	}
 	
