@@ -25,7 +25,7 @@
 #include "mfs.h"
 
 #define MAX_TYPE_LENGTH 50
-#define SIGNATURE 0x12345678
+#define SIGNATURE "UniqueSign"
 #define BLOCK_SIZE 512
 
 typedef struct {
@@ -44,7 +44,7 @@ VolumeControlBlock *VCBPtr;
 
 
 int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
-	{
+{
 	printf ("Initializing File System with %ld blocks with a block size of %ld\n", numberOfBlocks, blockSize);
 	/* TODO: Add any code you need to initialize your file system. */
 
@@ -59,7 +59,7 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 	LBAread(VCBPtr, 1, 0);
 
 	//check for the signature if it's matching the initialized one
-	if(VCBPtr->type[0] == SIGNATURE){
+	if((strncmp(VCBPtr->type,SIGNATURE, strlen(SIGNATURE))) == 0){
 		printf("Volume already initialized\n");
 		return 0;
 	}
@@ -71,25 +71,25 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 
 
 
-// initialize free space
-// we can use formula (m+(n-1))/n
-int bitBlocks = (VCBPtr->totalBlocks + (blockSize * 8 - 1))/ (blockSize * 8); // m is total number of block and n is number of bits per block
+	// initialize free space
+	// we can use formula (m+(n-1))/n
+	int bitBlocks = (VCBPtr->totalBlocks + (blockSize * 8 - 1))/ (blockSize * 8); // m is total number of block and n is number of bits per block
 
-printf("%d \n",bitBlocks); // we need 5 blocks
+	printf("%d \n",bitBlocks); // we need 5 blocks
 
-int bitSize = blockSize * bitBlocks;
+	int bitSize = blockSize * bitBlocks;
 
-unsigned char *freeMap = (unsigned char*)malloc(bitSize);
+	unsigned char *freeMap = (unsigned char*)malloc(bitSize);
 
-if(freeMap == NULL){
-	printf("freeMap failed to allocate memory\n");
-	return -1;
-}
+	if(freeMap == NULL){
+		printf("freeMap failed to allocate memory\n");
+		return -1;
+	}
 
-memset(freeMap, 0, bitSize);
+	memset(freeMap, 0, bitSize);
 
 
-int marked = 6;
+	int marked = 6;
 
 
 
@@ -104,16 +104,12 @@ int marked = 6;
 
 
 
-
-
-
 	LBAwrite(VCBPtr, 1, 0);
-
 
 
 	return 0;
 	
-	}
+}
 	
 	
 void exitFileSystem ()
