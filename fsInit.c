@@ -64,12 +64,12 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 		return 0;
 	}
 	
-
+	//set the VCM block fields and size
 	VCBPtr->totalBlocks = numberOfBlocks;
 	VCBPtr->blockSize = blockSize;
-	
 
-
+	//store the signature
+	strcpy(VCBPtr->type, SIGNATURE);
 
 	// initialize free space
 	// we can use formula (m+(n-1))/n
@@ -88,12 +88,26 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 
 	memset(freeMap, 0, bitSize);
 
-
+	//current amount of blocks in use
 	int marked = 6;
 
+	//calculate the amount of free blocks
+	VCBPtr->freeBlock = numberOfBlocks - marked;
 
+	//This loop is to set the blocks in the bitmap as used
+	//using "marked"
+	for(int i = 0; i < marked; i++){
+		freeMap[i / 8] |= (1 << (i % 8));
+	}
 
+	//store the bitmap for tracking
+	VCBPtr->bitBegin = 1;
 
+	//write to the disk
+	LBAwrite(freeMap, bitBlocks, VCBPtr->bitBegin);
+	
+	//free the bitmap when unneeded
+	free(freeMap);
 
 
 
