@@ -69,11 +69,50 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 	VCBPtr->blockSize = blockSize;
 	
 
+
+
+// initialize free space
+// we can use formula (m+(n-1))/n
+int bitBlocks = (VCBPtr->totalBlocks + (blockSize * 8 - 1))/ (blockSize * 8); // m is total number of block and n is number of bits per block
+
+printf("%d \n",bitBlocks); // we need 5 blocks
+
+int bitSize = blockSize * bitBlocks;
+
+unsigned char *freeMap = (unsigned char*)malloc(bitSize);
+
+if(freeMap == NULL){
+	printf("freeMap failed to allocate memory\n");
+	return -1;
+}
+
+memset(freeMap, 0, bitSize);
+
+
+int marked = 6;
+
+
+
+
+
+
+
+//initialize the root directory
+
+
+
+
+
+
+
+
+
 	LBAwrite(VCBPtr, 1, 0);
 
 
 
 	return 0;
+	
 	}
 	
 	
