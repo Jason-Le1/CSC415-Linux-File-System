@@ -25,6 +25,7 @@
 #include "mfs.h"
 
 #define MAX_TYPE_LENGTH 50
+#define MAX_DIRECTORY_SIZE 50
 #define SIGNATURE "UniqueSign"
 #define BLOCK_SIZE 512
 
@@ -78,6 +79,40 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 	}
 
 //initialize the root directory
+
+
+	int rootSize = sizeof(FileDirectory);
+
+	printf("%d \n",rootSize);
+
+	int dirSize = MAX_DIRECTORY_SIZE * rootSize; // 80 * 50 = 4000 bytes
+
+	int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
+
+	printf("%d \n",dirBlock); // we need 8 blocks
+
+	FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
+
+	if(dirArray == NULL){
+		printf("dirArray failed to allocate memory\n");
+		return -1;
+	}
+
+	FileDirectory *ptr = dirArray;
+	
+	for(int i = 0; i < MAX_DIRECTORY_SIZE; i++, ptr++){
+		//initialize each directory entry structure to be in a known free state
+		memset(ptr,0,rootSize); 
+
+	}
+
+
+
+
+
+
+
+
 
 
 
