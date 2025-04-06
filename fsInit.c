@@ -71,48 +71,13 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 	//store the signature
 	strcpy(VCBPtr->type, SIGNATURE);
 
-	// initialize free space
-	// we can use formula (m+(n-1))/n
-	int bitBlocks = (VCBPtr->totalBlocks + (blockSize * 8 - 1))/ (blockSize * 8); // m is total number of block and n is number of bits per block
-
-	printf("%d \n",bitBlocks); // we need 5 blocks
-
-	int bitSize = blockSize * bitBlocks;
-
-	unsigned char *freeMap = (unsigned char*)malloc(bitSize);
-
-	if(freeMap == NULL){
-		printf("freeMap failed to allocate memory\n");
+	//initialize the free space and return error if it fails
+	if(initializeFreeSpace(numberOfBlocks, blockSize, VCBPtr) < 0){
+		free(VCBPtr);
 		return -1;
 	}
 
-	memset(freeMap, 0, bitSize);
-
-	//current amount of blocks in use
-	int marked = 6;
-
-	//calculate the amount of free blocks
-	VCBPtr->freeBlock = numberOfBlocks - marked;
-
-	//This loop is to set the blocks in the bitmap as used
-	//using "marked"
-	for(int i = 0; i < marked; i++){
-		freeMap[i / 8] |= (1 << (i % 8));
-	}
-
-	//store the bitmap for tracking
-	VCBPtr->bitBegin = 1;
-
-	//write to the disk
-	LBAwrite(freeMap, bitBlocks, VCBPtr->bitBegin);
-	
-	//free the bitmap when unneeded
-	free(freeMap);
-
-
-
 //initialize the root directory
-
 
 
 
@@ -130,3 +95,60 @@ void exitFileSystem ()
 	{
 	printf ("System exiting\n");
 	}
+
+
+
+//This funciton calculates the amount of blocks that the bitmap needs and tracks what
+//is in use. It does this by initializing the bitmap and writes it to disk. It then
+//updates to the VCB structure. It takes in the total number of blocks in the file system,
+// the size of each block, and the VCB pointer
+int initializeFreeSpace(unsigned int totalBlocks, unsigned int blockSize, VolumeControlBlock *VCB){
+	// initialize free space
+	// we can use formula (m+(n-1))/n
+	int bitBlocks = (VCB->totalBlocks + (blockSize * 8 - 1))/ (blockSize * 8); // m is total number of block and n is number of bits per block
+
+	printf("%d \n",bitBlocks); // we need 5 blocks
+
+	int bitSize = blockSize * bitBlocks;
+
+	//allocate memory for the freemap
+	unsigned char *freeMap = (unsigned char*)malloc(bitSize);
+
+	//check if the free map exists
+	if(freeMap == NULL){
+		printf("freeMap failed to allocate memory\n");
+		return -1;
+	}
+
+	memset(freeMap, 0, bitSize);
+	
+	//the VCB amd bitmap block
+	int marked = 1 + bitBlocks;
+
+	//calculate the amount of free blocks
+	VCB->freeBlock = totalBlocks - marked;
+	
+	//This loop is to set the blocks in the bitmap as used
+	//using "marked"
+	for(int i = 0; i < marked; i++){
+		freeMap[i / 8] |= (1 << (i % 8));
+	}
+
+
+	//store the bitmap for tracking
+	VCB->bitBegin = 1;
+	//where to start the data from block set at "marked"
+	VCB->dataStart = marked;
+	//root directory starting from first data block
+	VCB->rootptr = marked;
+	//current number of free blocks
+	VCB->freeBlock = totalBlocks - marked;
+	
+	//write to the disk
+	LBAwrite(freeMap, bitBlocks, VCB->bitBegin);
+	
+	//free the bitmap when unneeded
+	free(freeMap);
+
+	return 0;
+}
