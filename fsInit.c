@@ -107,20 +107,32 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 	}
 
 
+	//allocate root directory block
+	VCBPtr->rootptr = allocateBlock(numberOfBlocks,blockSize,VCBPtr);
+
+	if(VCBPtr->rootptr < 0){
+		free(dirArray);
+		free(VCBPtr);
+		return -1;
+	}
+	//allocate the remaining root directory block
+	for(int i = 0; i < dirBlock - 1; i++){
+		if(allocateBlock(numberOfBlocks, blockSize, VCBPtr) < 0){
+			free(dirArray);
+			free(VCBPtr);
+			return -1;
+		}
+	}
 
 
+	//write it to the disk
+	LBAwrite(dirArray, dirBlock, VCBPtr->rootptr);
 
-
-
-
-
-
-
-
-
+	//write VCB to the disk
 	LBAwrite(VCBPtr, 1, 0);
 
-
+	free(dirArray);
+	
 	return 0;
 	
 }
@@ -186,4 +198,45 @@ int initializeFreeSpace(unsigned int totalBlocks, unsigned int blockSize, Volume
 	free(freeMap);
 
 	return 0;
+}
+
+
+
+int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeControlBlock *VCB){
+
+	int bitBlocks = (VCB->totalBlocks + (blockSize * 8 - 1))/ (blockSize * 8); // m is total number of block and n is number of bits per block
+
+	int bitSize = blockSize * bitBlocks;
+
+	//allocate memory for the freemap
+	unsigned char *freeMap = (unsigned char*)malloc(bitSize);
+
+	//check if the free map exists
+	if(freeMap == NULL){
+		printf("freeMap failed to allocate memory\n");
+		return -1;
+	}
+
+	LBAread(freeMap, bitBlocks,VCB->bitBegin);
+
+	for(int i = VCB->dataStart; i < totalBlocks; i++){
+		if(!(freeMap[i / 8] & (1 << (i % 8)))){ //loop and find unused block
+			freeMap[i / 8] |= (1 << (i % 8)); // set the blocks in the bitmap as used
+			VCB->freeBlock--; 
+			//write to the disk
+			LBAwrite(freeMap, bitBlocks, VCB->bitBegin);
+			//free the bitmap when unneeded
+			free(freeMap);
+			return i;
+		}
+	}
+
+	
+	//free the bitmap when unneeded
+	free(freeMap);
+
+	return -1;
+
+
+
 }

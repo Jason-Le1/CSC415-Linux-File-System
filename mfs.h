@@ -107,7 +107,6 @@ typedef struct {
 
 int checkBlock(int num);   // 0 will mean it is free and 1 will mean it is in use
 
-int allocateBlock(); // allocate a free block
 
 int freeBlock(int num); //free a specific block
 
