@@ -22,7 +22,6 @@
 #include <string.h>
 #include "fsLow.h"
 #include "mfs.h"
-#define FT_DIRECTORY 8
 #define MAX_TYPE_LENGTH 50
 #define MAX_DIRECTORY_SIZE 50
 #define SIGNATURE "UniqueSign"
@@ -40,8 +39,8 @@ typedef struct {
 
 VolumeControlBlock *VCBPtr;
 
-
-
+int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeControlBlock *VCB);
+int initializeFreeSpace(unsigned int totalBlocks, unsigned int blockSize, VolumeControlBlock *VCB);
 
 int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 {
