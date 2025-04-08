@@ -53,6 +53,8 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 		printf("VCB failed to allocate memory\n");
 		return -1;
 	}
+	//unused will be initialized to zero
+	memset(VCBPtr, 0, blockSize);
 
 	//read from the virtual disk at block 0
 	LBAread(VCBPtr, 1, 0);
@@ -153,11 +155,14 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 	return 0; 
 }
 	
-	
-void exitFileSystem ()
-	{
-	printf ("System exiting\n");
-	}
+//helps release the memory cleanly
+void exitFileSystem() {
+    printf("System exiting\n");
+    if (VCBPtr) {
+        free(VCBPtr);
+        VCBPtr = NULL;
+    }
+}
 
 
 
@@ -253,7 +258,4 @@ int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeContro
 	free(freeMap);
 
 	return -1;
-
-
-
 }
