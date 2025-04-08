@@ -151,8 +151,7 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 
 	free(dirArray); 
 	
-	return VCBPtr->rootptr; // Return the starting block number of the root directory 
-	
+	return 0; 
 }
 	
 	
