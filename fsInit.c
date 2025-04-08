@@ -242,6 +242,7 @@ int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeContro
 			VCB->freeBlock--; 
 			//write to the disk
 			LBAwrite(freeMap, bitBlocks, VCB->bitBegin);
+			LBAwrite(VCB, 1, 0); // write back to the VCB
 			//free the bitmap when unneeded
 			free(freeMap);
 			return i;
