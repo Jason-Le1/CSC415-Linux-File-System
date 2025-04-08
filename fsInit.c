@@ -20,10 +20,9 @@
 #include <sys/types.h>
 #include <stdio.h>
 #include <string.h>
-
 #include "fsLow.h"
 #include "mfs.h"
-
+#define FT_DIRECTORY 8
 #define MAX_TYPE_LENGTH 50
 #define MAX_DIRECTORY_SIZE 50
 #define SIGNATURE "UniqueSign"
@@ -80,7 +79,6 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 
 //initialize the root directory
 
-
 	int rootSize = sizeof(FileDirectory);
 
 	printf("%d \n",rootSize);
@@ -125,15 +123,35 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 	}
 
 
+	for(int i = 0; i < 2; i++){
+
+		switch(i){ //set the first directory to "."
+			case 0:
+			strcpy(dirArray[i].name,".");
+			break;
+
+			case 1:  //set the second directory entry to ".."
+			strcpy(dirArray[i].name,"..");
+			break;
+		}
+
+	dirArray[i].size = dirSize;  //set the size of directory
+	dirArray[i].location = VCBPtr->rootptr;
+	dirArray[i].fileType = FT_DIRECTORY;
+	dirArray[i].timeCreated = time(NULL); //set the timestamp to current time
+	dirArray[i].timeModified = time(NULL); //set the timestamp to current time
+	
+	}
+
 	//write it to the disk
 	LBAwrite(dirArray, dirBlock, VCBPtr->rootptr);
 
 	//write VCB to the disk
 	LBAwrite(VCBPtr, 1, 0);
 
-	free(dirArray);
+	free(dirArray); 
 	
-	return 0;
+	return VCBPtr->rootptr; // Return the starting block number of the root directory 
 	
 }
 	
