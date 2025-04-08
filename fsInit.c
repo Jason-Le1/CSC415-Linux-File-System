@@ -1,9 +1,9 @@
 /**************************************************************
-* Class::  CSC-415-0# Spring 2024
-* Name::
-* Student IDs::
-* GitHub-Name::
-* Group-Name::
+* Class::  CSC-415-03 Spring 2024
+* Name:: Jason Le, Cheuk Lun Tang, Rudy Liu, Bigyan Shrestha
+* Student IDs:: 923407560, 923232372, 912523864
+* GitHub-Name:: Jason-Le1
+* Group-Name:: Anything
 * Project:: Basic File System
 *
 * File:: fsInit.c
