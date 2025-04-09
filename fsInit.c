@@ -26,9 +26,6 @@
 #define MAX_DIRECTORY_SIZE 50
 #define SIGNATURE "UniqueSign"
 #define BLOCK_SIZE 512
-#define MAX_NAME_LENGTH 50  
-
-
 
 typedef struct {
 	unsigned int totalBlocks; // total number of block
@@ -44,24 +41,6 @@ VolumeControlBlock *VCBPtr;
 
 int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeControlBlock *VCB);
 int initializeFreeSpace(unsigned int totalBlocks, unsigned int blockSize, VolumeControlBlock *VCB);
-
-
-
-typedef struct {
-    time_t timeCreated; //time when the file was created
-    time_t timeModified; //time when the file was last modified
-    unsigned int size; //file size in bytes
-    unsigned int location; //start block
-    unsigned short fileType; //file type
-	char name[MAX_NAME_LENGTH];  //File name
-} FileDirectory;
-
-
-int checkBlock(int num);   // 0 will mean it is free and 1 will mean it is in use
-
-
-int freeBlock(int num); //free a specific block
-
 
 int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 {
