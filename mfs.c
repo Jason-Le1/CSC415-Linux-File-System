@@ -15,10 +15,66 @@
 
 
 #include "mfs.h"
+#include "fsInit.c"
+
+VolumeControlBlock *VCBPtr;
 
 int fs_mkdir(const char *pathname, mode_t mode){
+    
+    int rootSize = sizeof(FileDirectory);
+
+    int blockSize = VCBPtr->blockSize;
+
+    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+
+    int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
+
+    FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
+
+	if(dirArray == NULL){
+		printf("dirArray failed to allocate memory\n");
+		return -1;
+	}
+    FileDirectory *ptr = dirArray;
+	
+    for(int i = 0; i < MAX_DIRECTORY_SIZE; i++, ptr++){
+		//initialize each directory entry structure to be in a known free state
+		memset(ptr,0,rootSize); 
+
+	}
+        int newDirectoryBlock = allocateBlock(VCBPtr->totalBlocks, blockSize, VCBPtr);
+		if(newDirectoryBlock < 0){
+			free(dirArray);
+			free(VCBPtr);
+			return -1;
+		}
+	
+
+    for(int i = 0; i < 2; i++){
+
+		switch(i){ //set the first directory to "."
+			case 0:
+			strcpy(dirArray[i].name,".");
+			break;
+
+			case 1:  //set the second directory entry to ".."
+			strcpy(dirArray[i].name,"..");
+			break;
+		}
+
+	dirArray[i].size = dirSize;  //set the size of directory
+	dirArray[i].location = VCBPtr->rootptr;
+	dirArray[i].fileType = FT_DIRECTORY;
+	dirArray[i].timeCreated = time(NULL); //set the timestamp to current time
+	dirArray[i].timeModified = time(NULL); //set the timestamp to current time
+	
+	}
 
 
+    LBAwrite(dirArray, dirBlock, newDirectoryBlock);
+    
+    free(dirArray);
+    
     return 0;
 }
 
