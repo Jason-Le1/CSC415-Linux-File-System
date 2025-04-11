@@ -15,12 +15,10 @@
 
 
 #include "mfs.h"
-#include "fsInit.c"
+#include "fsInit.h"
 
-VolumeControlBlock *VCBPtr;
 
 int fs_mkdir(const char *pathname, mode_t mode){
-    
     int rootSize = sizeof(FileDirectory);
 
     int blockSize = VCBPtr->blockSize;
@@ -45,7 +43,6 @@ int fs_mkdir(const char *pathname, mode_t mode){
         int newDirectoryBlock = allocateBlock(VCBPtr->totalBlocks, blockSize, VCBPtr);
 		if(newDirectoryBlock < 0){
 			free(dirArray);
-			free(VCBPtr);
 			return -1;
 		}
 	
@@ -63,7 +60,7 @@ int fs_mkdir(const char *pathname, mode_t mode){
 		}
 
 	dirArray[i].size = dirSize;  //set the size of directory
-	dirArray[i].location = VCBPtr->rootptr;
+	dirArray[i].location = newDirectoryBlock;
 	dirArray[i].fileType = FT_DIRECTORY;
 	dirArray[i].timeCreated = time(NULL); //set the timestamp to current time
 	dirArray[i].timeModified = time(NULL); //set the timestamp to current time
@@ -80,61 +77,61 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
 
 
-int fs_rmdir(const char *pathname){
+// int fs_rmdir(const char *pathname){
 
 
-    return 0;
-}
+//     return 0;
+// }
 
 
-fdDir * fs_opendir(const char *pathname){
+// fdDir * fs_opendir(const char *pathname){
 
 
-    return;
-}
+//     return;
+// }
 
 
-char * fs_getcwd(char *pathname, size_t size){
+// char * fs_getcwd(char *pathname, size_t size){
 
-    return;
-}
-
-
-
-int fs_setcwd(char *pathname){
-
-
-    return 0;
-}
-
-int fs_isFile(char * filename){
-
-
-    return 0;
-}
-
-
-int fs_isDir(char * pathname){
-
-
-    return 0;
-}
-
-
-struct fs_diriteminfo *fs_readdir(fdDir *dirp){
-
-    return;
-}
-
-int fs_closedir(fdDir *dirp){
-
-
-    return 0;
-}
+//     return;
+// }
 
 
 
-int fs_stat(const char *path, struct fs_stat *buf){
+// int fs_setcwd(char *pathname){
 
-    return 0;
-}
+
+//     return 0;
+// }
+
+// int fs_isFile(char * filename){
+
+
+//     return 0;
+// }
+
+
+// int fs_isDir(char * pathname){
+
+
+//     return 0;
+// }
+
+
+// struct fs_diriteminfo *fs_readdir(fdDir *dirp){
+
+//     return;
+// }
+
+// int fs_closedir(fdDir *dirp){
+
+
+//     return 0;
+// }
+
+
+
+// int fs_stat(const char *path, struct fs_stat *buf){
+
+//     return 0;
+// }
