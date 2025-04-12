@@ -111,11 +111,38 @@ int fs_mkdir(const char *pathname, mode_t mode){
 // }
 
 
-// int fs_isDir(char * pathname){
+int fs_isDir(char * pathname){
+	
+	int rootSize = sizeof(FileDirectory);
 
+    int blockSize = VCBPtr->blockSize;
 
-//     return 0;
-// }
+    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+
+    int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
+
+    FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
+
+	if(dirArray == NULL){
+		printf("dirArray failed to allocate memory\n");
+		return -1;
+	}
+
+	LBAread(dirArray,dirSize,VCBPtr->rootptr);
+
+	int directoryCheck = 0;
+	//check each item to see if it match the name and type
+	for (int i = 0; i < MAX_DIRECTORY_SIZE; i++){
+		if(!(strncmp(dirArray[i].name,pathname, MAX_NAME_LENGTH)))
+			if(dirArray[i].fileType == FT_DIRECTORY){
+				directoryCheck = 1;
+			}
+	}
+
+	free(dirArray);
+
+    return directoryCheck;
+}
 
 
 // struct fs_diriteminfo *fs_readdir(fdDir *dirp){
