@@ -84,11 +84,25 @@ int fs_mkdir(const char *pathname, mode_t mode){
 // }
 
 
-// fdDir * fs_opendir(const char *pathname){
+fdDir * fs_opendir(const char *pathname){
+    
+	int rootSize = sizeof(FileDirectory);
+
+    int blockSize = VCBPtr->blockSize;
+
+    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+
+    int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
+
+	fdDir *dirArray = (fdDir*)malloc(sizeof(fdDir)); 
+	if(dirArray == NULL){
+		printf("dirArray failed to allocate memory\n");
+		return -1;
+	}
 
 
-//     return;
-// }
+    return dirArray;
+}
 
 
 // char * fs_getcwd(char *pathname, size_t size){
