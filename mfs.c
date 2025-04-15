@@ -25,7 +25,7 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
     int dirSize = MAX_DIRECTORY_SIZE * rootSize;
 
-    int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
+    int dirBlock = (dirSize + (blockSize - 1))/ (blockSize); //calculate how many block we need
 
     FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
 
@@ -92,14 +92,27 @@ fdDir * fs_opendir(const char *pathname){
 
     int dirSize = MAX_DIRECTORY_SIZE * rootSize;
 
-    int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
-
+    int dirBlock = (dirSize + (blockSize - 1))/ (blockSize); //calculate how many block we need
+	//track the status of currently open directories
 	fdDir *dirArray = (fdDir*)malloc(sizeof(fdDir)); 
 	if(dirArray == NULL){
 		printf("dirArray failed to allocate memory\n");
-		return -1;
+		return NULL;
 	}
-
+	//used to store information for one file or folder
+	struct fs_diriteminfo *dirItem = (struct fs_diriteminfo*)malloc(sizeof(struct fs_diriteminfo));
+	
+	if(dirItem == NULL){
+		printf("dirItem failed to allocate memory\n");
+		free(dirArray);
+		return NULL;
+	}
+	// link to current directory entry
+	dirArray->di = dirItem;
+	// set size of each directory entry for reading
+	dirArray->d_reclen = rootSize; 
+	//start reading from the the first item in this directory
+	dirArray->dirEntryPosition = 0;
 
     return dirArray;
 }
