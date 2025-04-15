@@ -108,24 +108,28 @@ int initFileSystem (uint64_t numberOfBlocks, uint64_t blockSize)
 	}
 
 
-	for(int i = 0; i < 2; i++){
+	ptr = dirArray; //reset the ptr to start of array
+	
+	int i = 0;
 
-		switch(i){ //set the first directory to "."
-			case 0:
-			strcpy(dirArray[i].name,".");
-			break;
-
-			case 1:  //set the second directory entry to ".."
-			strcpy(dirArray[i].name,"..");
-			break;
+	while(i < 2){
+		if(i == 0){
+			//set the first directory to "."
+			strncpy(ptr->name,".",MAX_NAME_LENGTH); 
+		}
+		else{
+			//set the second directory entry to ".."
+			strncpy(ptr->name,"..",MAX_NAME_LENGTH); 
 		}
 
-	dirArray[i].size = dirSize;  //set the size of directory
-	dirArray[i].location = VCBPtr->rootptr;
-	dirArray[i].fileType = FT_DIRECTORY;
-	dirArray[i].timeCreated = time(NULL); //set the timestamp to current time
-	dirArray[i].timeModified = time(NULL); //set the timestamp to current time
-	
+	ptr->size = dirSize;  //set the size of directory
+	ptr->location = VCBPtr-rootSize;
+	ptr->fileType = FT_DIRECTORY;
+	ptr->timeCreated = time(NULL); //set the timestamp to current time
+	ptr->timeModified = time(NULL); //set the timestamp to current time
+
+	ptr++;
+	i++;
 	}
 
 	//write it to the disk

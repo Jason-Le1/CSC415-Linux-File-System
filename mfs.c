@@ -17,9 +17,12 @@
 #include "mfs.h"
 #include "fsInit.h"
 
-
+// This function allocates a new block for directory,initialize the . and .. 
+//, write them to disk. Then it loads the parent directory entries into memory 
+// to update with the new folder's metadata.
 int fs_mkdir(const char *pathname, mode_t mode){
-    int rootSize = sizeof(FileDirectory);
+    
+	int rootSize = sizeof(FileDirectory);
 
     int blockSize = VCBPtr->blockSize;
 
@@ -46,32 +49,67 @@ int fs_mkdir(const char *pathname, mode_t mode){
 			return -1;
 		}
 	
+	ptr = dirArray; //reset the ptr to start of array
+	
+	int i = 0;
 
-    for(int i = 0; i < 2; i++){
-
-		switch(i){ //set the first directory to "."
-			case 0:
-			strcpy(dirArray[i].name,".");
-			break;
-
-			case 1:  //set the second directory entry to ".."
-			strcpy(dirArray[i].name,"..");
-			break;
+	while(i < 2){
+		if(i == 0){
+			//set the first directory to "."
+			strncpy(ptr->name,".",MAX_NAME_LENGTH); 
+		}
+		else{
+			//set the second directory entry to ".."
+			strncpy(ptr->name,"..",MAX_NAME_LENGTH); 
 		}
 
-	dirArray[i].size = dirSize;  //set the size of directory
-	dirArray[i].location = newDirectoryBlock;
-	dirArray[i].fileType = FT_DIRECTORY;
-	dirArray[i].timeCreated = time(NULL); //set the timestamp to current time
-	dirArray[i].timeModified = time(NULL); //set the timestamp to current time
-	
+	ptr->size = dirSize;  //set the size of directory
+	ptr->location = newDirectoryBlock;
+	ptr->fileType = FT_DIRECTORY;
+	ptr->timeCreated = time(NULL); //set the timestamp to current time
+	ptr->timeModified = time(NULL); //set the timestamp to current time
+
+	ptr++;
+	i++;
 	}
 
 
     LBAwrite(dirArray, dirBlock, newDirectoryBlock);
     
     free(dirArray);
+
+	FileDirectory *loadArray = (FileDirectory*)malloc(dirSize);
+		if(loadArray == NULL){
+		printf("loadArray failed to allocate memory\n");
+		return -1;
+	}
+	//set the pointer to the beginning and end
+	
+	FileDirectory *start = loadArray;
+	
+	FileDirectory *end =  loadArray + MAX_DIRECTORY_SIZE;
+	//use them to traverse the directory
+	while(start < end){
+		if(*start->name == 0){ // empty space to write
+			strncpy(start->name, pathname, MAX_NAME_LENGTH);
+			*(start->name + MAX_DIRECTORY_SIZE) = '\0'; //null terminator
+			//set the information
+			start->size = dirSize;
+			start->location = newDirectoryBlock;
+			start->fileType = FT_DIRECTORY;
+			start->timeCreated = time(NULL);
+			start->timeModified = time(NULL);
+			
+			break;
+			}
+		
+		start++;	
+	}
+
+    LBAwrite(loadArray, dirBlock, VCBPtr->rootptr);
     
+    free(loadArray);
+
     return 0;
 }
 
@@ -83,7 +121,8 @@ int fs_mkdir(const char *pathname, mode_t mode){
 //     return 0;
 // }
 
-
+// This function opens a folder so we can read its contents.
+// It sets everything up to start reading from the first entry.
 fdDir * fs_opendir(const char *pathname){
     
 	int rootSize = sizeof(FileDirectory);
@@ -137,7 +176,7 @@ fdDir * fs_opendir(const char *pathname){
 //     return 0;
 // }
 
-
+//this function checks if the given pathname matches a directory in the root
 int fs_isDir(char * pathname){
 	
 	int rootSize = sizeof(FileDirectory);
@@ -171,11 +210,51 @@ int fs_isDir(char * pathname){
     return directoryCheck;
 }
 
+//This function gives the next item in the folder. If there are no more items,
+//it returns NULL.
+struct fs_diriteminfo *fs_readdir(fdDir *dirp){
+	
+	int rootSize = sizeof(FileDirectory);
 
-// struct fs_diriteminfo *fs_readdir(fdDir *dirp){
+    int blockSize = VCBPtr->blockSize;
 
-//     return;
-// }
+    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+
+    int dirBlock = (dirSize + (blockSize - 1))/ (blockSize); //calculate how many block we need
+	//track the status of currently open directories
+	FileDirectory *dirArray = (FileDirectory*)malloc(dirSize); 
+	
+	if(dirArray == NULL){
+		printf("dirArray failed to allocate memory\n");
+		return NULL;
+	}
+
+	LBAread(dirArray,dirBlock,VCBPtr->rootptr);
+	//SET a pointers to loop through directory entries
+	FileDirectory *start =  dirArray + dirp->dirEntryPosition;
+	
+	FileDirectory *end =  dirArray + MAX_DIRECTORY_SIZE;
+	// check each entry until we find a valid one or hit the end
+	while(start < end){
+		if(*start->name != 0){
+			strncpy(dirp->di->d_name, start->name, MAX_DIRECTORY_SIZE);
+			*(dirp->di->d_name + MAX_DIRECTORY_SIZE) = '\0';
+			dirp->di->d_reclen = sizeof(struct fs_diriteminfo);
+			dirp->di->fileType = start->fileType;
+			dirp->dirEntryPosition = (start - dirArray) + 1;
+			return dirp->di; // return the current entry info
+			}
+		//keep going
+		start++;
+		dirp->dirEntryPosition++;
+		
+	}
+
+
+    free(dirArray);
+	
+	return NULL;
+}
 
 // int fs_closedir(fdDir *dirp){
 
