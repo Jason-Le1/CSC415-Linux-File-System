@@ -247,3 +247,23 @@ int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeContro
 
 	return -1;
 }
+
+//function to close an open directory and frees the used resources.
+int fs_closedir(fdDir *dirp){
+	//check for valid directory
+	if(dirp == NULL){
+		return -1;
+	}
+
+	//free allocated structure pointers if they exist
+	if(dirp->di != NULL){
+		free(dirp->di);
+		dirp->di = NULL;
+	}
+
+	//free and null the pointer itself
+	free(dirp);
+	dirp = NULL;
+
+	return 0;
+}
