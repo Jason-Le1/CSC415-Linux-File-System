@@ -20,16 +20,19 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include "b_io.h"
+#include "fsInit.h"
 
 #define MAXFCBS 20
 #define B_CHUNK_SIZE 512
 
 typedef struct b_fcb
 	{
-	/** TODO add al the information you need in the file control block **/
+	FileDirectory *fi;
 	char * buf;		//holds the open file buffer
 	int index;		//holds the current position in the buffer
 	int buflen;		//holds how many valid bytes are in the buffer
+	int currentBlock; //holds the current block num
+	int numBlock; //holds how many num of block
 	} b_fcb;
 	
 b_fcb fcbArray[MAXFCBS];
@@ -53,7 +56,7 @@ b_io_fd b_getFCB ()
 	{
 	for (int i = 0; i < MAXFCBS; i++)
 		{
-		if (fcbArray[i].buff == NULL)
+		if (fcbArray[i].buf == NULL)
 			{
 			return i;		//Not thread safe (But do not worry about it for this assignment)
 			}
@@ -67,17 +70,29 @@ b_io_fd b_getFCB ()
 b_io_fd b_open (char * filename, int flags)
 	{
 	b_io_fd returnFd;
-
-	//*** TODO ***:  Modify to save or set any information needed
-	//
-	//
-		
+	FileDirectory * fi;	
 	if (startup == 0) b_init();  //Initialize our system
-	
+	fi = GetFileInfo(filename);
+	if(fi == NULL){
+		return(-1);
+	}
+	char * buf = malloc(B_CHUNK_SIZE);
+	if(buf == NULL){
+		return(-999);
+	}
 	returnFd = b_getFCB();				// get our own file descriptor
-										// check for error - all used FCB's
-	
-	return (returnFd);						// all set
+	if(returnFd < 0){
+		free(buf);
+		return (-2);
+	}									// check for error - all used FCB's
+	fcbArray[returnFd].fi = fi;
+	fcbArray[returnFd].buf = buf;
+	fcbArray[returnFd].index = 0;
+	fcbArray[returnFd].buflen = 0;
+	fcbArray[returnFd].currentBlock = 0;
+	fcbArray[returnFd].numBlock = (fi->size + (B_CHUNK_SIZE-1))/B_CHUNK_SIZE;
+
+	return (returnFd);						
 	}
 
 

@@ -34,3 +34,6 @@ typedef struct {
 
 int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeControlBlock *VCB);
 int initializeFreeSpace(unsigned int totalBlocks, unsigned int blockSize, VolumeControlBlock *VCB);
+int checkBlock(int num);   // 0 will mean it is free and 1 will mean it is in use
+int freeBlock(int num); //free a specific block
+FileDirectory *GetFileInfo(char * pathname);

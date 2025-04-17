@@ -77,7 +77,6 @@ int fs_isFile(char * filename);	//return 1 if file, 0 otherwise
 int fs_isDir(char * pathname);		//return 1 if directory, 0 otherwise
 int fs_delete(char* filename);	//removes a file
 
-
 // This is the strucutre that is filled in from a call to fs_stat
 struct fs_stat
 	{
@@ -94,10 +93,6 @@ struct fs_stat
 int fs_stat(const char *path, struct fs_stat *buf);
 
 
-int checkBlock(int num);   // 0 will mean it is free and 1 will mean it is in use
-
-
-int freeBlock(int num); //free a specific block
 
 
 #endif

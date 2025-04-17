@@ -256,11 +256,25 @@ struct fs_diriteminfo *fs_readdir(fdDir *dirp){
 	return NULL;
 }
 
-// int fs_closedir(fdDir *dirp){
+//function to close an open directory and frees the used resources.
+int fs_closedir(fdDir *dirp){
+	//check for valid directory
+	if(dirp == NULL){
+		return -1;
+	}
 
+	//free allocated structure pointers if they exist
+	if(dirp->di != NULL){
+		free(dirp->di);
+		dirp->di = NULL;
+	}
 
-//     return 0;
-// }
+	//free and null the pointer itself
+	free(dirp);
+	dirp = NULL;
+
+	return 0;
+}
 
 
 
@@ -268,3 +282,39 @@ struct fs_diriteminfo *fs_readdir(fdDir *dirp){
 
 //     return 0;
 // }
+
+
+
+FileDirectory *GetFileInfo(char * pathname){
+	
+	int rootSize = sizeof(FileDirectory);
+
+    int blockSize = VCBPtr->blockSize;
+
+    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+
+    int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
+
+    FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
+
+	if(dirArray == NULL){
+		printf("dirArray failed to allocate memory\n");
+		return NULL;
+	}
+
+	LBAread(dirArray,dirBlock,VCBPtr->rootptr);
+
+	//check each item to see if it match the name and type
+	for (int i = 0; i < MAX_DIRECTORY_SIZE; i++){
+		if((strncmp(dirArray[i].name,pathname, MAX_NAME_LENGTH) == 0))
+			if(dirArray[i].fileType == FT_DIRECTORY){
+				FileDirectory *fi = (FileDirectory *)malloc(sizeof(FileDirectory));
+				*fi = dirArray[i];
+				return fi;
+			}
+	}
+
+	free(dirArray);
+
+    return NULL;
+}
