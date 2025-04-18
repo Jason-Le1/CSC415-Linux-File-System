@@ -276,12 +276,31 @@ int fs_closedir(fdDir *dirp){
 	return 0;
 }
 
+//this function grabs all data relating to the directory files using
+//the path and the fs_stat structure
+int fs_stat(const char *path, struct fs_stat *buf){
+	//check to see if the path and fs_stat structure exists
+	if(path == NULL || buf || NULL){
+		return -1;
+	}
 
+	//grab the size of the directory entry, block size, byte size,
+	//and the needed blocks for the directory
+	int fileDirectorySize = sizeof(FileDirectory);
+	int blockSize = VCBPtr->blockSize;
+	int directorySize = MAX_DIRECTORY_SIZE * fileDirectorySize;
+	int directoryBlock = (directorySize + (blockSize - 1)) / blockSize;
 
-// int fs_stat(const char *path, struct fs_stat *buf){
+	//allocate memory for the entire root directory for search
+	FileDirectory *directoryArray = (FileDirectory *)malloc(directorySize);
 
-//     return 0;
-// }
+	//check if properly allocated
+	if(!directoryArray){
+		return -1;
+	}
+
+	return 0;
+}
 
 
 
