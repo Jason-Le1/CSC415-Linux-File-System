@@ -280,7 +280,7 @@ int fs_closedir(fdDir *dirp){
 //the path and the fs_stat structure
 int fs_stat(const char *path, struct fs_stat *buf){
 	//check to see if the path and fs_stat structure exists
-	if(path == NULL || buf || NULL){
+	if(path == NULL || buf == NULL){
 		return -1;
 	}
 
@@ -293,6 +293,9 @@ int fs_stat(const char *path, struct fs_stat *buf){
 
 	//allocate memory for the entire root directory for search
 	FileDirectory *directoryArray = (FileDirectory *)malloc(directorySize);
+
+	//load the root directory
+	//LBA
 
 	//check if properly allocated
 	if(!directoryArray){
@@ -337,3 +340,5 @@ FileDirectory *GetFileInfo(char * pathname){
 
     return NULL;
 }
+
+

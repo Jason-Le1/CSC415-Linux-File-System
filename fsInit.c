@@ -21,8 +21,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "fsLow.h"
-#include "mfs.h"
 #include "fsInit.h"
+#include "mfs.h"
 
 VolumeControlBlock *VCBPtr = NULL;
 

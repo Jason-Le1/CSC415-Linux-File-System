@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include <time.h>
 
+#include "fsInit.h"
 #include "b_io.h"
 
 #include <dirent.h>
@@ -60,6 +61,17 @@ typedef struct
 	//DE *	directory;			/* Pointer to the loaded directory you want to iterate */
 	struct fs_diriteminfo * di;		/* Pointer to the structure you return from read */
 	} fdDir;
+
+
+//structure for parsepath
+typedef struct {
+	FileDirectory *parent;
+	int index;
+	char *lastElementName;
+} ppinfo;
+
+//parsePath function  for directory functions to use
+int parsePath(char *path, ppinfo *ppi);
 
 // Key directory functions
 int fs_mkdir(const char *pathname, mode_t mode);

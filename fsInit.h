@@ -1,11 +1,14 @@
+#ifndef _FS_INIT_H
+#define _FS_INIT_H
+
 #include <stdlib.h>
 #include <unistd.h>
 #include <sys/types.h>
 #include <stdio.h>
 #include <string.h>
 #include "fsLow.h"
-#include "mfs.h"
 #define MAX_TYPE_LENGTH 50
+#define MAX_NAME_LENGTH 50
 #define MAX_DIRECTORY_SIZE 50
 #define SIGNATURE "UniqueSign"
 #define BLOCK_SIZE 512
@@ -37,3 +40,5 @@ int initializeFreeSpace(unsigned int totalBlocks, unsigned int blockSize, Volume
 int checkBlock(int num);   // 0 will mean it is free and 1 will mean it is in use
 int freeBlock(int num); //free a specific block
 FileDirectory *GetFileInfo(char * pathname);
+
+#endif
