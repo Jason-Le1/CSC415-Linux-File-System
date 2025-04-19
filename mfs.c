@@ -342,3 +342,45 @@ FileDirectory *GetFileInfo(char * pathname){
 }
 
 
+//helper function suggested in the parsepath outline. What it does
+//is searches the directory to find the index of given path name
+//and returns an error if not found. Suggested helper function to be
+//used in-class
+int findInDirectory(FileDirectory *dir, const char *name){
+	for(int i = 0; i < MAX_DIRECTORY_SIZE; i++){
+		if(strncmp(dir[i].name, name, MAX_NAME_LENGTH) == 0){
+			return i;
+		}
+	}
+
+	return -1;
+}
+
+//checks if given entry is a file directory and returns 
+//1 if true and 0 if false
+//another suggested helper function
+int isDirectoryEntryADirectory(FileDirectory *entry){
+	return entry->fileType == FT_DIRECTORY;
+}
+
+//loads directory at block location of the entry into memory returns 
+//a pointer to it
+FileDirectory *LoadDirectory(FileDirectory *entry){
+	int rootSize = sizeof(FileDirectory);
+	int blockSize = VCBPtr->blockSize;
+	int directorySize = MAX_DIRECTORY_SIZE * rootSize;
+	int directoryBlock = (directorySize + (blockSize - 1)) / blockSize;
+
+	//allocate enough memory for the whole directory
+	FileDirectory *tempDirectory = (FileDirectory *)malloc(directorySize);
+
+	//check to see the array is allocated
+	if(!tempDirectory){
+		return NULL;
+	}
+	
+	//read the directory from disk
+	LBAread(tempDirectory, directoryBlock, entry->location);
+
+	return tempDirectory;
+}
