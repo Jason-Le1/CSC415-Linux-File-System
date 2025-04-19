@@ -279,36 +279,144 @@ int fs_closedir(fdDir *dirp){
 //this function grabs all data relating to the directory files using
 //the path and the fs_stat structure
 int fs_stat(const char *path, struct fs_stat *buf){
-	//check to see if the path and fs_stat structure exists
-	if(path == NULL || buf == NULL){
-		return -1;
-	}
 
-	//grab the size of the directory entry, block size, byte size,
-	//and the needed blocks for the directory
-	int fileDirectorySize = sizeof(FileDirectory);
-	int blockSize = VCBPtr->blockSize;
-	int directorySize = MAX_DIRECTORY_SIZE * fileDirectorySize;
-	int directoryBlock = (directorySize + (blockSize - 1)) / blockSize;
-
-	//allocate memory for the entire root directory for search
-	FileDirectory *directoryArray = (FileDirectory *)malloc(directorySize);
-
-	//load the root directory
-	//LBA
-
-	//check if properly allocated
-	if(!directoryArray){
-		return -1;
-	}
-
-	return 0;
 }
 
+//
+int parsePath(char *path, ppinfo *ppi){
+	if(path == NULL || ppi == NULL){
+		return -1;
+	}
+
+	FileDirectory *parent;
+	FileDirectory *startParent;
+	char *savePTR;
+	char *token1;
+	char *token2;
+	
+	int rootSize = sizeof(FileDirectory);
+	int directorySize = MAX_DIRECTORY_SIZE * rootSize;
+	int directoryBlock = (directorySize + (VCBPtr->blockSize - 1)) / VCBPtr->blockSize;
+
+	//start the at the root
+	startParent = (FileDirectory *)malloc(directorySize);
+	//check for failed allocation
+	if(!startParent){
+		return -1;
+	}
+
+	//ADD later
+	// if(path[0] == '/'){
+	// 	startParent = alreadyLoadedRootDirectory;
+	// }
+	// else{
+	// 	startParent = alreadyLoadedCWD;
+	// }
+
+	LBAread(startParent, directoryBlock, VCBPtr->rootptr);
+	parent = startParent;
+
+	//tokenize the path
+	token1 = strtok_r(path, "/", &savePTR);
+
+	//if it is the root
+	if(token1 == NULL){
+		ppi->parent = parent;
+		ppi->index = -2; //abritary value from lecture
+		ppi->lastElementName = NULL;
+		return 0;
+	}
+
+	while(1){
+		int idx = findInDirectory(parent, token1);
+		token2 = strtok_r(NULL, "/", &savePTR);
+
+		if(token2 == NULL){
+			ppi->parent = parent;
+			ppi->index = idx;
+			ppi->lastElementName = strdup(token1);
+			return 0;
+		}
+
+		if(idx == -1 || parent[idx].fileType != FT_DIRECTORY){
+			free(parent);
+			return -2;
+		}
+
+		FileDirectory *tempParent = loadDirectory(&parent[idx]);
+		if(!tempParent){
+			free(tempParent);
+		}
+		parent = tempParent;
+		token1 = token2;
+	}
+
+}
+
+/*int parsepath(char* path, ppinfo *ppi){
+	DE* parent;
+	DE* startParent;
+	char* saveptr
+	char* token1, token2;
+	if(path == null){
+		return -1;
+	}
+
+	if(path[0] == '/'){
+		startParent = alreadyLoadedRootDirectory;
+	}
+
+	else{
+		startParent = alreadyLoadedCWD;
+	}
+
+	token1 = strtok_r(path, "/", &saveptr);
+	if(token1 == null){
+		if(path[0] == '/'){
+			ppi->parent = parent;
+			ppi->index = -2; //just another sentinal value to say hey, this is weird, ubt it's good
+			ppi->lastElementName = NULL;
+			return (0);
+		}
+		else{
+			return (-1);
+		}
+	}
+	while(1){
+		int idx = findInDirectory(DE* parent, char*); //parent is the parent and char* is token1
+		token2 = strtok_r(NULL, "/", &savePtr);
+		if(token2 == NULL){
+			ppi->parent = parent;
+			ppi->inde = idx;
+			ppi->lastElementName = token1;
+			return (0);
+		}
+		else{
+			if(idx == -1){
+				return (-2);
+			}
+			if(!isDirectoryEntryADirectory(&parent[idx])){
+				return (-1);
+			}
+			DE* tempParent = LoadDirectory(&(parent[idx])) //helper function LoadDirectory()
+			if(parent != startParent){
+				free(parent);
+			}
+			parent = tempParent;
+			token1 = token2;
+		}
+	}
+
+}*/
 
 
 FileDirectory *GetFileInfo(char * pathname){
-	
+	if(pathname == NULL){
+		return NULL;
+	}
+
+	ppinfo info;
+
 	int rootSize = sizeof(FileDirectory);
 
     int blockSize = VCBPtr->blockSize;
@@ -363,24 +471,28 @@ int isDirectoryEntryADirectory(FileDirectory *entry){
 	return entry->fileType == FT_DIRECTORY;
 }
 
-//loads directory at block location of the entry into memory returns 
-//a pointer to it
-FileDirectory *LoadDirectory(FileDirectory *entry){
+//loads current directory stored in blocks of the file directory entry
+//and reads into memory. This takes the previous implementation of 
+//getFileInfo to be a helper function to parsepath
+FileDirectory *loadDirectory(FileDirectory *entry){
 	int rootSize = sizeof(FileDirectory);
-	int blockSize = VCBPtr->blockSize;
-	int directorySize = MAX_DIRECTORY_SIZE * rootSize;
-	int directoryBlock = (directorySize + (blockSize - 1)) / blockSize;
 
-	//allocate enough memory for the whole directory
-	FileDirectory *tempDirectory = (FileDirectory *)malloc(directorySize);
+    int blockSize = VCBPtr->blockSize;
 
-	//check to see the array is allocated
-	if(!tempDirectory){
+    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+
+    int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
+
+    FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
+
+	//check if properly allocated
+	if(dirArray == NULL){
+		printf("dirArray failed to allocate memory\n");
 		return NULL;
 	}
-	
-	//read the directory from disk
-	LBAread(tempDirectory, directoryBlock, entry->location);
 
-	return tempDirectory;
+	//read risk to memory
+	LBAread(dirArray,dirBlock,VCBPtr->rootptr);
+
+	return dirArray;
 }
