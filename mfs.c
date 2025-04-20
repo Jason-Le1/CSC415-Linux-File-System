@@ -414,39 +414,48 @@ FileDirectory *GetFileInfo(char * pathname){
 	if(pathname == NULL){
 		return NULL;
 	}
-
+	
 	ppinfo info;
 
-	int rootSize = sizeof(FileDirectory);
+	char* path;
+	//make a copy of pathname
+	path = malloc(strlen(pathname) + 1);
 
-    int blockSize = VCBPtr->blockSize;
+	if(path == NULL){
+		return NULL;
+	}
 
-    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+	strcpy(path,pathname);
 
-    int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
 
-    FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
+	if(parsePath(path,&info) != 0){
+		free(path);
+		return NULL;
+	}
+
+
+	if(!isDirectoryEntryADirectory(&info.parent[info.index])){
+		free(path);
+		return NULL;
+	}
+
+    FileDirectory *dirArray = (FileDirectory*)malloc(sizeof(FileDirectory));
 
 	if(dirArray == NULL){
 		printf("dirArray failed to allocate memory\n");
 		return NULL;
 	}
+	//copy information from the parent directory entry
+	strncpy(dirArray->name, info.parent[info.index].name, MAX_NAME_LENGTH);
+	dirArray->size = info.parent[info.index].size;
+	dirArray->location = info.parent[info.index].location;
+	dirArray->fileType = info.parent[info.index].fileType;
+	dirArray->timeCreated = info.parent[info.index].timeCreated;
+	dirArray->timeModified = info.parent[info.index].timeModified;
+	
+	free(path);
 
-	LBAread(dirArray,dirBlock,VCBPtr->rootptr);
-
-	//check each item to see if it match the name and type
-	for (int i = 0; i < MAX_DIRECTORY_SIZE; i++){
-		if((strncmp(dirArray[i].name,pathname, MAX_NAME_LENGTH) == 0))
-			if(dirArray[i].fileType == FT_DIRECTORY){
-				FileDirectory *fi = (FileDirectory *)malloc(sizeof(FileDirectory));
-				*fi = dirArray[i];
-				return fi;
-			}
-	}
-
-	free(dirArray);
-
-    return NULL;
+    return dirArray;
 }
 
 

@@ -106,7 +106,7 @@ int fs_stat(const char *path, struct fs_stat *buf);
 
 int findInDirectory(FileDirectory *dir, const char *name);
 FileDirectory *loadDirectory(FileDirectory *entry);
-
+int isDirectoryEntryADirectory(FileDirectory *entry);
 
 
 #endif
