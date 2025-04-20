@@ -22,6 +22,37 @@
 // to update with the new folder's metadata.
 int fs_mkdir(const char *pathname, mode_t mode){
     
+	if(pathname == NULL){
+		return -1;
+	}
+	
+	ppinfo info;
+
+	char* path;
+	//make a copy of pathname
+	path = malloc(strlen(pathname) + 1);
+
+	if(path == NULL){
+		return -1;
+	}
+
+	strcpy(path,pathname);
+
+
+	if(parsePath(path,&info) != 0){
+		free(path);
+		return -1;
+	}
+
+	int find = findInDirectory(info.parent,info.lastElementName);
+
+	if(find >= 0){
+		free(path);
+		return -1;
+	}
+
+
+
 	int rootSize = sizeof(FileDirectory);
 
     int blockSize = VCBPtr->blockSize;
@@ -33,7 +64,6 @@ int fs_mkdir(const char *pathname, mode_t mode){
     FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
 
 	if(dirArray == NULL){
-		printf("dirArray failed to allocate memory\n");
 		return -1;
 	}
     FileDirectory *ptr = dirArray;
@@ -46,6 +76,7 @@ int fs_mkdir(const char *pathname, mode_t mode){
         int newDirectoryBlock = allocateBlock(VCBPtr->totalBlocks, blockSize, VCBPtr);
 		if(newDirectoryBlock < 0){
 			free(dirArray);
+			free(path);
 			return -1;
 		}
 	
@@ -91,7 +122,7 @@ int fs_mkdir(const char *pathname, mode_t mode){
 	//use them to traverse the directory
 	while(start < end){
 		if(*start->name == 0){ // empty space to write
-			strncpy(start->name, pathname, MAX_NAME_LENGTH);
+			strncpy(start->name, info.lastElementName, MAX_NAME_LENGTH);
 			*(start->name + MAX_DIRECTORY_SIZE) = '\0'; //null terminator
 			//set the information
 			start->size = dirSize;
@@ -106,7 +137,7 @@ int fs_mkdir(const char *pathname, mode_t mode){
 		start++;	
 	}
 
-    LBAwrite(loadArray, dirBlock, VCBPtr->rootptr);
+    LBAwrite(loadArray, dirBlock, info.parent[0].location);
     
     free(loadArray);
 
@@ -124,6 +155,34 @@ int fs_mkdir(const char *pathname, mode_t mode){
 // This function opens a folder so we can read its contents.
 // It sets everything up to start reading from the first entry.
 fdDir * fs_opendir(const char *pathname){
+
+	if(pathname == NULL){
+		return NULL;
+	}
+
+	ppinfo info;
+
+	char* path;
+	//make a copy of pathname
+	path = malloc(strlen(pathname) + 1);
+
+	if(path == NULL){
+		return NULL;
+	}
+
+	strcpy(path,pathname);
+
+
+	if(parsePath(path,&info) != 0){
+		free(path);
+		return NULL;
+	}
+
+
+	if(!isDirectoryEntryADirectory(&info.parent[info.index])){
+		free(path);
+		return NULL;
+	}
     
 	int rootSize = sizeof(FileDirectory);
 
@@ -133,17 +192,28 @@ fdDir * fs_opendir(const char *pathname){
 
     int dirBlock = (dirSize + (blockSize - 1))/ (blockSize); //calculate how many block we need
 	//track the status of currently open directories
+	
+	//load the target folder
+	FileDirectory *loadArray = loadDirectory(&info.parent[info.index]);
+	if(loadArray == NULL){
+		free(path);
+		return NULL;
+	}
+
+
 	fdDir *dirArray = (fdDir*)malloc(sizeof(fdDir)); 
 	if(dirArray == NULL){
-		printf("dirArray failed to allocate memory\n");
+		free(path);
+		free(loadArray);
 		return NULL;
 	}
 	//used to store information for one file or folder
 	struct fs_diriteminfo *dirItem = (struct fs_diriteminfo*)malloc(sizeof(struct fs_diriteminfo));
 	
 	if(dirItem == NULL){
-		printf("dirItem failed to allocate memory\n");
+		free(loadArray);
 		free(dirArray);
+		free(path);
 		return NULL;
 	}
 	// link to current directory entry
@@ -152,6 +222,11 @@ fdDir * fs_opendir(const char *pathname){
 	dirArray->d_reclen = rootSize; 
 	//start reading from the the first item in this directory
 	dirArray->dirEntryPosition = 0;
+
+	dirArray->directory = loadArray;
+
+
+	free(path);
 
     return dirArray;
 }
@@ -179,33 +254,35 @@ fdDir * fs_opendir(const char *pathname){
 //this function checks if the given pathname matches a directory in the root
 int fs_isDir(char * pathname){
 	
-	int rootSize = sizeof(FileDirectory);
+	if(pathname == NULL){
+		return 0;
+	}
+	
+	ppinfo info;
 
-    int blockSize = VCBPtr->blockSize;
+	char* path;
+	//make a copy of pathname
+	path = malloc(strlen(pathname) + 1);
 
-    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
-
-    int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
-
-    FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
-
-	if(dirArray == NULL){
-		printf("dirArray failed to allocate memory\n");
-		return -1;
+	if(path == NULL){
+		return 0;
 	}
 
-	LBAread(dirArray,dirSize,VCBPtr->rootptr);
+	strcpy(path,pathname);
+
+
+	if(parsePath(path,&info) != 0){
+		free(path);
+		return 0;
+	}
 
 	int directoryCheck = 0;
-	//check each item to see if it match the name and type
-	for (int i = 0; i < MAX_DIRECTORY_SIZE; i++){
-		if(!(strncmp(dirArray[i].name,pathname, MAX_NAME_LENGTH)))
-			if(dirArray[i].fileType == FT_DIRECTORY){
-				directoryCheck = 1;
-			}
+	//if is a directory , set it to 1.
+	if(isDirectoryEntryADirectory(&info.parent[info.index])){
+		directoryCheck = 1;
 	}
 
-	free(dirArray);
+	free(path);
 
     return directoryCheck;
 }
@@ -269,6 +346,11 @@ int fs_closedir(fdDir *dirp){
 		dirp->di = NULL;
 	}
 
+	if(dirp->directory != NULL){
+		free(dirp->directory);
+		dirp->directory = NULL;
+	}
+
 	//free and null the pointer itself
 	free(dirp);
 	dirp = NULL;
@@ -306,9 +388,11 @@ int parsePath(char *path, ppinfo *ppi){
 	}
 
 	//ADD later
-	// if(path[0] == '/'){
-	// 	startParent = alreadyLoadedRootDirectory;
-	// }
+	if(path[0] == '/'){
+		FileDirectory temp;
+		temp.location = VCBPtr->rootptr;
+		startParent = loadDirectory(&temp);
+	}
 	// else{
 	// 	startParent = alreadyLoadedCWD;
 	// }
