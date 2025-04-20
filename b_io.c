@@ -151,6 +151,11 @@ int b_write (b_io_fd fd, char * buffer, int count)
 //  +-------------+------------------------------------------------+--------+
 int b_read (b_io_fd fd, char * buffer, int count)
 	{
+	int bytesRead;
+	int bytesReturned;
+	int part1, part2, part3;
+	int numberOfBlocksToCopy;
+	int remainingBytesInMyBuffer;
 
 	if (startup == 0) b_init();  //Initialize our system
 
@@ -159,12 +164,81 @@ int b_read (b_io_fd fd, char * buffer, int count)
 		{
 		return (-1); 					//invalid file descriptor
 		}
+	
+	if(fcbArray[fd].fi == NULL){
+		return(-1);
+	}
+	remainingBytesInMyBuffer = fcbArray[fd].buflen - fcbArray[fd].index;
+	int amountAlreadyDelievered = (fcbArray[fd].currentBlock * B_CHUNK_SIZE) - remainingBytesInMyBuffer;
+	if((count + amountAlreadyDelievered) > fcbArray[fd].fi->size)
+	{
+		count = fcbArray[fd].fi->size - amountAlreadyDelievered;
+	}
+	if(count < 0){
+		printf("ERROR");
+	}
+
+	if(remainingBytesInMyBuffer >= count){
+		part1 = count;
+		part2 = 0;
+		part3 = 0;
+	}
+	else{
+		part1 = remainingBytesInMyBuffer;
+		part3 = count - remainingBytesInMyBuffer;
+		numberOfBlocksToCopy = part3/B_CHUNK_SIZE;
+		part2 = numberOfBlocksToCopy*B_CHUNK_SIZE;
+		part3 = part3 - part2;
+	}
+	if(part1 > 0){
+		memcpy(buffer,fcbArray[fd].buf + fcbArray[fd].index,part1);
+		fcbArray[fd].index = fcbArray[fd].index +part1;
+	}
+	if(part2 > 0){
+		bytesRead = LBAread(buffer+part1,numberOfBlocksToCopy,
+		fcbArray[fd].currentBlock +fcbArray[fd].fi->location);
+	
+	fcbArray[fd].currentBlock += numberOfBlocksToCopy;
+	part2 = bytesRead * B_CHUNK_SIZE;
+	}
+
+	if(part3 > 0){
+		bytesRead = LBAread(fcbArray[fd].buf,1,
+		fcbArray[fd].currentBlock +fcbArray[fd].fi->location);
+		bytesRead = bytesRead * B_CHUNK_SIZE;
+		fcbArray[fd].currentBlock +=1;
+		fcbArray[fd].index = 0;
+		fcbArray[fd].buflen = bytesRead;
 		
-	return (0);	//Change this
+		if(bytesRead<part3){
+			part3 = bytesRead;
+		}
+		if(part3>0){
+			memcpy(buffer + part1 +part2,fcbArray[fd].buf + fcbArray[fd].index,part3);
+			fcbArray[fd].index = fcbArray[fd].index +part3;
+
+		}}
+	
+	bytesReturned = part1 +part2 + part3;
+	return(bytesReturned);	//Change this
 	}
 	
 // Interface to Close the file	
 int b_close (b_io_fd fd)
 	{
+	// check that fd is between 0 and (MAXFCBS-1)
+	if ((fd < 0) || (fd >= MAXFCBS))
+	{
+		return (-1); 					//invalid file descriptor
+	}
+
+	if(fcbArray[fd].buf != NULL){
+		free(fcbArray[fd].buf);
+	}
+	fcbArray[fd].buf = NULL;
+	fcbArray[fd].fi = NULL;
+
+	return 0;
+
 
 	}
