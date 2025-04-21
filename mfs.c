@@ -245,11 +245,39 @@ fdDir * fs_opendir(const char *pathname){
 //     return 0;
 // }
 
-// int fs_isFile(char * filename){
+int fs_isFile(char * filename){
+    if(filename == NULL){
+		return 0;
+	}
+	
+	ppinfo info;
+
+	char* path;
+	//make a copy of filename
+	path = malloc(strlen(filename) + 1);
+
+	if(path == NULL){
+		return 0;
+	}
+
+	strcpy(path,filename);
 
 
-//     return 0;
-// }
+	if(parsePath(path,&info) != 0){
+		free(path);
+		return 0;
+	}
+
+	int fileCheck = 0;
+	//if is a directory , set it to 1.
+	if(isDirectoryEntryAFile(&info.parent[info.index])){
+		fileCheck = 1;
+	}
+
+	free(path);
+
+    return fileCheck;
+}
 
 //this function checks if the given pathname matches a directory in the root
 int fs_isDir(char * pathname){
@@ -562,6 +590,10 @@ int findInDirectory(FileDirectory *dir, const char *name){
 //another suggested helper function
 int isDirectoryEntryADirectory(FileDirectory *entry){
 	return entry->fileType == FT_DIRECTORY;
+}
+
+int isDirectoryEntryAFile(FileDirectory *entry){
+	return entry->fileType == FT_REGFILE;
 }
 
 //loads current directory stored in blocks of the file directory entry
