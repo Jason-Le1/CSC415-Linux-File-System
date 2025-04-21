@@ -17,6 +17,105 @@
 #include "mfs.h"
 #include "fsInit.h"
 
+static char currPath[MAX_NAME_LENGTH] = "/";
+
+//get cwd
+char *fs_getcwd(char *pathname, size_t size) {
+    if (!pathname || size == 0) return NULL;
+    strncpy(pathname, currPath, size);
+    pathname[size - 1] = '\0';
+    return pathname;
+}
+
+//setcwd
+int fs_setcwd(char *pathname) {
+    if (!pathname || strlen(pathname) == 0) return -1;
+
+    if (strcmp(pathname, ".") == 0) return 0;
+
+    if (strcmp(pathname, "..") == 0) {
+        if (strcmp(currPath, "/") == 0) return 0;
+        char *lastSlash = strrchr(currPath, '/');
+        if (lastSlash != NULL) {
+            if (lastSlash == currPath) *(lastSlash + 1) = '\0';
+            else *lastSlash = '\0';
+        }
+        return 0;
+    }
+
+    char newPath[MAX_NAME_LENGTH];
+    if (pathname[0] == '/') strncpy(newPath, pathname, MAX_NAME_LENGTH);
+    else snprintf(newPath, MAX_NAME_LENGTH, "%s/%s", currPath, pathname);
+
+    if (fs_isDir(newPath)) {
+        strncpy(currPath, newPath, MAX_NAME_LENGTH);
+        return 0;
+    }
+
+    return -1;
+}
+
+//isfile function
+int fs_isFile(char *filename) {
+    if (!filename) return 0;
+
+    char fullPath[MAX_NAME_LENGTH];
+    if (filename[0] == '/') strncpy(fullPath, filename, MAX_NAME_LENGTH);
+    else snprintf(fullPath, MAX_NAME_LENGTH, "%s/%s", currPath, filename);
+
+    int blockSize = VCBPtr->blockSize;
+    int rootBlock = VCBPtr->rootptr;
+    int dirBlocks = (sizeof(FileDirectory) * MAX_DIRECTORY_SIZE + blockSize - 1) / blockSize;
+
+    FileDirectory *entries = malloc(dirBlocks * blockSize);
+    if (!entries) return 0;
+
+    LBAread(entries, dirBlocks, rootBlock);
+
+    for (int i = 0; i < MAX_DIRECTORY_SIZE; i++) {
+        if (strcmp(entries[i].name, filename) == 0 &&
+            entries[i].fileType == FT_REGFILE) {
+            free(entries);
+            return 1;
+        }
+    }
+
+    free(entries);
+    return 0;
+}
+
+//delete function
+int fs_delete(char *filename) {
+    if (!filename) return -1;
+
+    char fullPath[MAX_NAME_LENGTH];
+    if (filename[0] == '/') strncpy(fullPath, filename, MAX_NAME_LENGTH);
+    else snprintf(fullPath, MAX_NAME_LENGTH, "%s/%s", currPath, filename);
+
+    int blockSize = VCBPtr->blockSize;
+    int rootBlock = VCBPtr->rootptr;
+    int dirBlocks = (sizeof(FileDirectory) * MAX_DIRECTORY_SIZE + blockSize - 1) / blockSize;
+
+    FileDirectory *entries = malloc(dirBlocks * blockSize);
+    if (!entries) return -1;
+
+    LBAread(entries, dirBlocks, rootBlock);
+
+    for (int i = 0; i < MAX_DIRECTORY_SIZE; i++) {
+        if (strcmp(entries[i].name, filename) == 0 &&
+            entries[i].fileType == FT_REGFILE) {
+            freeBlock(entries[i].location);
+            memset(&entries[i], 0, sizeof(FileDirectory));
+            LBAwrite(entries, dirBlocks, rootBlock);
+            free(entries);
+            return 0;
+        }
+    }
+
+    free(entries);
+    return -1;
+}
+
 // This function allocates a new block for directory,initialize the . and .. 
 //, write them to disk. Then it loads the parent directory entries into memory 
 // to update with the new folder's metadata.
