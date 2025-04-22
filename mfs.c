@@ -429,12 +429,50 @@ int fs_closedir(fdDir *dirp){
 //this function grabs all data relating to the directory files using
 //the path and the fs_stat structure
 int fs_stat(const char *path, struct fs_stat *buf){
+	ppinfo info;
 
+	//check if the path or buffer exists
+	if(path == NULL || buf == NULL){
+		printf("Filepath or buffer does not exist");
+		return -1;
+	}
+
+	char *filePathCopy = strdup(path);
+
+	//check again if the path exist and copied correctly
+	if(!filePathCopy){
+		printf("filePathCopy failed to copy");
+		return -1;
+	}
+
+	//check to see if path 
+	if(parsePath(filePathCopy, &info) != 0 || info.index < 0){
+		printf("path doesn't exist");
+		free(filePathCopy);
+		return -1;
+	}
+
+	//create the fileEntry using given fileDirectory index
+	FileDirectory *fileEntry = &info.parent[info.index];
+
+	//add relevant fileStats to the structure
+	buf->st_size = fileEntry->size;
+	buf->st_blksize = VCBPtr->blockSize;
+	buf->st_blksize = VCBPtr->blockSize;
+	buf->st_accesstime = fileEntry->timeModified;
+	buf->st_modtime = fileEntry->timeModified;
+	buf->st_createtime = fileEntry->timeCreated;
+
+	//free the copy when finished
+	free(filePathCopy);
+
+	return 0;
 }
 
 //
 int parsePath(char *path, ppinfo *ppi){
 	if(path == NULL || ppi == NULL){
+		printf("Filepath or buffer does not exist");
 		return -1;
 	}
 
@@ -452,6 +490,7 @@ int parsePath(char *path, ppinfo *ppi){
 	startParent = (FileDirectory *)malloc(directorySize);
 	//check for failed allocation
 	if(!startParent){
+		printf("startParent failed to allocate");
 		return -1;
 	}
 
@@ -465,7 +504,7 @@ int parsePath(char *path, ppinfo *ppi){
 	// 	startParent = alreadyLoadedCWD;
 	// }
 
-	LBAread(startParent, directoryBlock, VCBPtr->rootptr);
+	//LBAread(startParent, directoryBlock, VCBPtr->rootptr);
 	parent = startParent;
 
 	//tokenize the path
@@ -504,62 +543,6 @@ int parsePath(char *path, ppinfo *ppi){
 	}
 
 }
-
-/*int parsepath(char* path, ppinfo *ppi){
-	DE* parent;
-	DE* startParent;
-	char* saveptr
-	char* token1, token2;
-	if(path == null){
-		return -1;
-	}
-
-	if(path[0] == '/'){
-		startParent = alreadyLoadedRootDirectory;
-	}
-
-	else{
-		startParent = alreadyLoadedCWD;
-	}
-
-	token1 = strtok_r(path, "/", &saveptr);
-	if(token1 == null){
-		if(path[0] == '/'){
-			ppi->parent = parent;
-			ppi->index = -2; //just another sentinal value to say hey, this is weird, ubt it's good
-			ppi->lastElementName = NULL;
-			return (0);
-		}
-		else{
-			return (-1);
-		}
-	}
-	while(1){
-		int idx = findInDirectory(DE* parent, char*); //parent is the parent and char* is token1
-		token2 = strtok_r(NULL, "/", &savePtr);
-		if(token2 == NULL){
-			ppi->parent = parent;
-			ppi->inde = idx;
-			ppi->lastElementName = token1;
-			return (0);
-		}
-		else{
-			if(idx == -1){
-				return (-2);
-			}
-			if(!isDirectoryEntryADirectory(&parent[idx])){
-				return (-1);
-			}
-			DE* tempParent = LoadDirectory(&(parent[idx])) //helper function LoadDirectory()
-			if(parent != startParent){
-				free(parent);
-			}
-			parent = tempParent;
-			token1 = token2;
-		}
-	}
-
-}*/
 
 
 FileDirectory *GetFileInfo(char * pathname){
@@ -657,7 +640,7 @@ FileDirectory *loadDirectory(FileDirectory *entry){
 	}
 
 	//read risk to memory
-	LBAread(dirArray,dirBlock,VCBPtr->rootptr);
+	LBAread(dirArray, dirBlock, entry->location);
 
 	return dirArray;
 }
