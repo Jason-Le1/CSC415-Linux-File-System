@@ -49,7 +49,12 @@ int fs_setcwd(char *pathname) {
         strncpy(newPath, pathname, MAX_NAME_LENGTH);
         newPath[MAX_NAME_LENGTH] = '\0';
     } else {
+		if (strcmp(currPath, "/") == 0){
+			snprintf(newPath, MAX_NAME_LENGTH + 1, "/%s", pathname);
+		}
+		else{
         snprintf(newPath, MAX_NAME_LENGTH + 1, "%s/%s", currPath, pathname);
+		}
     }
 
     if (fs_isDir(newPath)) {
