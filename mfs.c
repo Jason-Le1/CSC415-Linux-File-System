@@ -43,54 +43,36 @@ int fs_setcwd(char *pathname) {
         return 0;
     }
 
-    char newPath[MAX_NAME_LENGTH];
-    if (pathname[0] == '/') strncpy(newPath, pathname, MAX_NAME_LENGTH);
-    else snprintf(newPath, MAX_NAME_LENGTH, "%s/%s", currPath, pathname);
+    char newPath[MAX_NAME_LENGTH + 1];
+
+    if (pathname[0] == '/') {
+        strncpy(newPath, pathname, MAX_NAME_LENGTH);
+        newPath[MAX_NAME_LENGTH] = '\0';
+    } else {
+        snprintf(newPath, MAX_NAME_LENGTH + 1, "%s/%s", currPath, pathname);
+    }
 
     if (fs_isDir(newPath)) {
         strncpy(currPath, newPath, MAX_NAME_LENGTH);
+        currPath[MAX_NAME_LENGTH - 1] = '\0';
         return 0;
     }
 
     return -1;
 }
 
-//isfile function
-int fs_isFile(char *filename) {
-    if (!filename) return 0;
-
-    char fullPath[MAX_NAME_LENGTH];
-    if (filename[0] == '/') strncpy(fullPath, filename, MAX_NAME_LENGTH);
-    else snprintf(fullPath, MAX_NAME_LENGTH, "%s/%s", currPath, filename);
-
-    int blockSize = VCBPtr->blockSize;
-    int rootBlock = VCBPtr->rootptr;
-    int dirBlocks = (sizeof(FileDirectory) * MAX_DIRECTORY_SIZE + blockSize - 1) / blockSize;
-
-    FileDirectory *entries = malloc(dirBlocks * blockSize);
-    if (!entries) return 0;
-
-    LBAread(entries, dirBlocks, rootBlock);
-
-    for (int i = 0; i < MAX_DIRECTORY_SIZE; i++) {
-        if (strcmp(entries[i].name, filename) == 0 &&
-            entries[i].fileType == FT_REGFILE) {
-            free(entries);
-            return 1;
-        }
-    }
-
-    free(entries);
-    return 0;
-}
-
 //delete function
 int fs_delete(char *filename) {
     if (!filename) return -1;
 
-    char fullPath[MAX_NAME_LENGTH];
-    if (filename[0] == '/') strncpy(fullPath, filename, MAX_NAME_LENGTH);
-    else snprintf(fullPath, MAX_NAME_LENGTH, "%s/%s", currPath, filename);
+    char fullPath[MAX_NAME_LENGTH + 1];
+
+    if (filename[0] == '/') {
+        strncpy(fullPath, filename, MAX_NAME_LENGTH);
+        fullPath[MAX_NAME_LENGTH] = '\0';
+    } else {
+        snprintf(fullPath, MAX_NAME_LENGTH + 1, "%s/%s", currPath, filename);
+    }
 
     int blockSize = VCBPtr->blockSize;
     int rootBlock = VCBPtr->rootptr;
@@ -104,7 +86,7 @@ int fs_delete(char *filename) {
     for (int i = 0; i < MAX_DIRECTORY_SIZE; i++) {
         if (strcmp(entries[i].name, filename) == 0 &&
             entries[i].fileType == FT_REGFILE) {
-            freeBlock(entries[i].location);
+            // freeBlock(entries[i].location);      uncomment when freeBlock is implemented
             memset(&entries[i], 0, sizeof(FileDirectory));
             LBAwrite(entries, dirBlocks, rootBlock);
             free(entries);
