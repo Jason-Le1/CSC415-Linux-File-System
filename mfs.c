@@ -62,7 +62,6 @@ int fs_setcwd(char *pathname) {
         currPath[MAX_NAME_LENGTH - 1] = '\0';
         return 0;
     }
-
     return -1;
 }
 
@@ -425,6 +424,39 @@ int fs_closedir(fdDir *dirp){
 
 	return 0;
 }
+int fs_isFile(char * filename){
+    if(filename == NULL){
+		return 0;
+	}
+	
+	ppinfo info;
+
+	char* path;
+	//make a copy of filename
+	path = malloc(strlen(filename) + 1);
+
+	if(path == NULL){
+		return 0;
+	}
+
+	strcpy(path,filename);
+
+
+	if(parsePath(path,&info) != 0){
+		free(path);
+		return 0;
+	}
+
+	int fileCheck = 0;
+	//if is a directory , set it to 1.
+	if(isDirectoryEntryAFile(&info.parent[info.index])){
+		fileCheck = 1;
+	}
+
+	free(path);
+
+    return fileCheck;
+}
 
 //this function grabs all data relating to the directory files using
 //the path and the fs_stat structure
@@ -500,13 +532,13 @@ int parsePath(char *path, ppinfo *ppi){
 		temp.location = VCBPtr->rootptr;
 		startParent = loadDirectory(&temp);
 	}
-	else{
-		FileDirectory *info = GetFileInfo(currPath);
-		if(info == NULL){
-			return -1;
-		}
-	 	startParent = loadDirectory(info);
-	}
+	// else{
+	// 	FileDirectory *info = GetFileInfo(currPath);
+	// 	if(info == NULL){
+	// 		return -1;
+	// 	}
+	//  	startParent = loadDirectory(info);
+	// }
 
 	//LBAread(startParent, directoryBlock, VCBPtr->rootptr);
 	parent = startParent;
