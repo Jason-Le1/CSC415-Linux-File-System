@@ -131,6 +131,11 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
 	int find = findInDirectory(info.parent,info.lastElementName);
 
+	if(info.lastElementName == NULL){
+		free(path);
+		return -1;
+	}
+
 	if(find >= 0){
 		free(path);
 		return -1;
@@ -222,10 +227,11 @@ int fs_mkdir(const char *pathname, mode_t mode){
 		start++;	
 	}
 
-    LBAwrite(loadArray, dirBlock, info.parent[0].location);
+    LBAwrite(loadArray, dirBlock, info.parent->location);
     
     free(loadArray);
-
+	free(path);
+	
     return 0;
 }
 
