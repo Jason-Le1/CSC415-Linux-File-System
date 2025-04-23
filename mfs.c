@@ -90,7 +90,7 @@ int fs_delete(char *filename) {
     for (int i = 0; i < MAX_DIRECTORY_SIZE; i++) {
         if (strcmp(entries[i].name, filename) == 0 &&
             entries[i].fileType == FT_REGFILE) {
-            // freeBlock(entries[i].location);      uncomment when freeBlock is implemented
+            freeBlock(entries[i].location);
             memset(&entries[i], 0, sizeof(FileDirectory));
             LBAwrite(entries, dirBlocks, rootBlock);
             free(entries);
