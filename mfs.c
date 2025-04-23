@@ -237,11 +237,39 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
 
 
-// int fs_rmdir(const char *pathname){
+//
+int fs_rmdir(const char *pathname){
+	//check if the path is valid and or the root directory
+	if(pathname == NULL || strcmp(pathname, "/") == 0){
+		return -1;
+	}
 
+	ppinfo info;
 
-//     return 0;
-// }
+	char *filePathCopy = strdup(pathname);
+
+	//check if copied correctly
+	if(!filePathCopy){
+		return -1;
+	}
+
+	if(parsePath(filePathCopy,&info) != 0){
+		free(filePathCopy);
+		return -1;
+	}
+
+	FileDirectory directoryToRemove = info.parent[info.index];
+
+	if(!isDirectoryEntryADirectory(&info.parent[info.index])){
+		free(filePathCopy);
+		return -1;
+	}
+
+	//FileDirectory directoryCo
+
+	return 0;
+}
+
 
 // This function opens a folder so we can read its contents.
 // It sets everything up to start reading from the first entry.
@@ -338,7 +366,7 @@ int fs_isDir(char * pathname){
 	path = malloc(strlen(pathname) + 1);
 
 	if(path == NULL){
-		return 0;
+		return -1;
 	}
 
 	strcpy(path,pathname);
@@ -346,7 +374,7 @@ int fs_isDir(char * pathname){
 
 	if(parsePath(path,&info) != 0){
 		free(path);
-		return 0;
+		return -1;
 	}
 
 	int directoryCheck = 0;
@@ -432,7 +460,7 @@ int fs_closedir(fdDir *dirp){
 }
 int fs_isFile(char * filename){
     if(filename == NULL){
-		return 0;
+		return -1;
 	}
 	
 	ppinfo info;
@@ -442,7 +470,7 @@ int fs_isFile(char * filename){
 	path = malloc(strlen(filename) + 1);
 
 	if(path == NULL){
-		return 0;
+		return -1;
 	}
 
 	strcpy(path,filename);
@@ -450,7 +478,7 @@ int fs_isFile(char * filename){
 
 	if(parsePath(path,&info) != 0){
 		free(path);
-		return 0;
+		return -1;
 	}
 
 	int fileCheck = 0;

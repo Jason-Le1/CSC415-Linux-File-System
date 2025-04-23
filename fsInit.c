@@ -248,3 +248,52 @@ int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeContro
 	return -1;
 }
 
+//this function free specific blocks in the file system 
+int freeBlock(int num){
+	//check for value block range
+	if(num < VCBPtr->dataStart || num >= VCBPtr->totalBlocks){
+		printf("Out of block range");
+		return -1;
+	}
+
+	int bitBlocks = (VCBPtr->totalBlocks + (VCBPtr->blockSize * 8 - 1)) / (VCBPtr->blockSize * 8);
+	int bitSize = VCBPtr->blockSize * bitBlocks;
+
+	unsigned char *freeMap = (unsigned char *)malloc(bitSize);
+	
+	//check for failed allocation
+	if(freeMap == NULL){
+		printf("freeMap didn't allocate");
+		return -1;
+	}
+
+	LBAread(freeMap, bitBlocks, VCBPtr->bitBegin);
+
+	int byteIndex = num / 8;
+	int bitPosition = num % 8;
+	unsigned char binShift = 1 << bitPosition;
+
+	//check if block is free or not by using
+	//the byteIndex, bitPosition, and binary
+	//Shift positions
+	if(!(freeMap[byteIndex] & binShift) == 0){
+		printf("Block was already free");
+		free(freeMap);
+		return -1;
+	}
+
+	//set the bit to 0 to mark as free
+	freeMap[byteIndex] &= ~(1 << (bitPosition));
+
+	//update freeblock count
+	VCBPtr->freeBlock++;
+
+	//update bitmap and vcb
+	LBAwrite(freeMap, bitBlocks, VCBPtr->bitBegin);
+	LBAwrite(VCBPtr, 1, 0);
+
+	free(freeMap);
+
+	return 0;
+}
+
