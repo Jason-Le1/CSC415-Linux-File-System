@@ -237,10 +237,12 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
 
 
-//
+//file system function to remove a directory given the 
+//path name. It will
 int fs_rmdir(const char *pathname){
 	//check if the path is valid and or the root directory
 	if(pathname == NULL || strcmp(pathname, "/") == 0){
+		printf("path invalid");
 		return -1;
 	}
 
@@ -250,22 +252,70 @@ int fs_rmdir(const char *pathname){
 
 	//check if copied correctly
 	if(!filePathCopy){
+		printf("Copy unsuccesful");
 		return -1;
 	}
 
-	if(parsePath(filePathCopy,&info) != 0){
+	//parse the path to get index and parent
+	//of chosen entry
+	if(parsePath(filePathCopy, &info) != 0){
+		printf("Parsing failed");
 		free(filePathCopy);
 		return -1;
 	}
 
-	FileDirectory directoryToRemove = info.parent[info.index];
 
+	FileDirectory *directoryToRemove = &info.parent[info.index];
+
+	//check if the path given is a directory
 	if(!isDirectoryEntryADirectory(&info.parent[info.index])){
+		printf("Not a directory");
 		free(filePathCopy);
 		return -1;
 	}
 
-	//FileDirectory directoryCo
+	//load directory
+	FileDirectory *currentDirectory = loadDirectory(directoryToRemove);
+
+	//check for successfull load
+	if(!currentDirectory){
+		printf("Failed to load directory");
+		free(filePathCopy);
+		return -1;
+	}
+	
+	//loop starting from 2 to skip "." and ".." and 
+	//look to see if their are items in the directory.
+	//it looks to see if there is a entry name that is
+	//not empty
+	for(int i = 2; i < MAX_DIRECTORY_SIZE; i++){
+		if(currentDirectory[i].name != '\0'){
+			free(currentDirectory);
+			free(filePathCopy);
+			return -1;
+		}
+	}
+
+	free(currentDirectory);
+
+	//remove the entry from parent directory
+	memset(directoryToRemove, 0, sizeof(FileDirectory));
+
+	//free data block in the same directory
+	if(freeBlock(directoryToRemove->location) != 0){
+		free(filePathCopy);
+		return -1;
+	}
+
+	//write and update parent directory
+	int rootSize = sizeof(FileDirectory);
+	int directorySize = MAX_DIRECTORY_SIZE * rootSize;
+	int directoryBlock = (directorySize + (VCBPtr->blockSize - 1)) / VCBPtr->blockSize;
+
+	LBAwrite(info.parent, directoryBlock, info.parent[0].location);
+
+	free(info.parent);
+	free(filePathCopy);
 
 	return 0;
 }
