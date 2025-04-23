@@ -615,14 +615,18 @@ int parsePath(char *path, ppinfo *ppi){
 		FileDirectory temp;
 		temp.location = VCBPtr->rootptr;
 		startParent = loadDirectory(&temp);
+		if(!startParent){
+			printf("Failed to load root directory (parsepath)");
+			return -1;
+		}
 	}
-	// else{
-	// 	FileDirectory *info = GetFileInfo(currPath);
-	// 	if(info == NULL){
-	// 		return -1;
-	// 	}
-	//  	startParent = loadDirectory(info);
-	// }
+	else{
+		FileDirectory *info = GetFileInfo(currPath);
+		if(info == NULL){
+			return -1;
+		}
+	 	startParent = loadDirectory(info);
+	}
 
 	//LBAread(startParent, directoryBlock, VCBPtr->rootptr);
 	parent = startParent;
@@ -671,6 +675,29 @@ FileDirectory *GetFileInfo(char * pathname){
 	}
 	
 	ppinfo info;
+
+	//this block is added to check if the path is a root
+	//directory and make a special case if the path is "/"
+	//If it is root, return the root entry
+	if(strcmp(pathname, "/") == 0){
+		FileDirectory *rootDirectory = malloc(sizeof(FileDirectory));
+
+		if(!rootDirectory){
+			printf("Root failed to allocate");
+			return NULL;
+		}
+		
+		strncpy(rootDirectory->name, "/", MAX_NAME_LENGTH);
+		
+		rootDirectory->location = VCBPtr->rootptr;
+		rootDirectory->size = MAX_DIRECTORY_SIZE * sizeof(FileDirectory);
+		rootDirectory->fileType = FT_DIRECTORY;
+		rootDirectory->timeCreated = 0;
+		rootDirectory->timeModified = 0;
+		return rootDirectory;
+	}
+
+
 
 	char* path;
 	//make a copy of pathname
