@@ -62,6 +62,7 @@ int fs_setcwd(char *pathname) {
         currPath[MAX_NAME_LENGTH - 1] = '\0';
         return 0;
     }
+
     return -1;
 }
 
@@ -398,40 +399,6 @@ struct fs_diriteminfo *fs_readdir(fdDir *dirp){
     free(dirArray);
 	
 	return NULL;
-}
-
-int fs_isFile(char * filename){
-    if(filename == NULL){
-		return 0;
-	}
-	
-	ppinfo info;
-
-	char* path;
-	//make a copy of filename
-	path = malloc(strlen(filename) + 1);
-
-	if(path == NULL){
-		return 0;
-	}
-
-	strcpy(path,filename);
-
-
-	if(parsePath(path,&info) != 0){
-		free(path);
-		return 0;
-	}
-
-	int fileCheck = 0;
-	//if is a directory , set it to 1.
-	if(isDirectoryEntryAFile(&info.parent[info.index])){
-		fileCheck = 1;
-	}
-
-	free(path);
-
-    return fileCheck;
 }
 
 //function to close an open directory and frees the used resources.
