@@ -33,6 +33,7 @@ typedef struct b_fcb
 	int buflen;		//holds how many valid bytes are in the buffer
 	int currentBlock; //holds the current block num
 	int numBlock; //holds how many num of block
+	int flags; //holds access mode for O_RDONLY, O_WRONLY, O_RDWR
 	} b_fcb;
 	
 b_fcb fcbArray[MAXFCBS];
@@ -70,7 +71,10 @@ b_io_fd b_getFCB ()
 b_io_fd b_open (char * filename, int flags)
 	{
 	b_io_fd returnFd;
-	FileDirectory * fi;	
+	FileDirectory * fi;
+    if (!(flags == O_RDONLY || flags == O_WRONLY || flags == O_RDWR)) {	// validates access flags
+        return -3;  // invalids flag error
+    }
 	if (startup == 0) b_init();  //Initialize our system
 	fi = GetFileInfo(filename);
 	if(fi == NULL){
@@ -91,6 +95,7 @@ b_io_fd b_open (char * filename, int flags)
 	fcbArray[returnFd].buflen = 0;
 	fcbArray[returnFd].currentBlock = 0;
 	fcbArray[returnFd].numBlock = (fi->size + (B_CHUNK_SIZE-1))/B_CHUNK_SIZE;
+	fcbArray[returnFd].flags = flags;
 
 	return (returnFd);						
 	}
