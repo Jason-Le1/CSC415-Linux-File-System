@@ -289,7 +289,7 @@ int fs_rmdir(const char *pathname){
 	//it looks to see if there is a entry name that is
 	//not empty
 	for(int i = 2; i < MAX_DIRECTORY_SIZE; i++){
-		if(currentDirectory[i].name != '\0'){
+		if(currentDirectory[i].name[0] != '\0'){
 			free(currentDirectory);
 			free(filePathCopy);
 			return -1;
