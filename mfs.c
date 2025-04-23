@@ -103,6 +103,41 @@ int fs_delete(char *filename) {
     return -1;
 }
 
+
+int fs_isFile(char * filename){
+    if(filename == NULL){
+		return 0;
+	}
+	
+	ppinfo info;
+
+	char* path;
+	//make a copy of filename
+	path = malloc(strlen(filename) + 1);
+
+	if(path == NULL){
+		return 0;
+	}
+
+	strcpy(path,filename);
+
+
+	if(parsePath(path,&info) != 0){
+		free(path);
+		return 0;
+	}
+
+	int fileCheck = 0;
+	//if is a directory , set it to 1.
+	if(isDirectoryEntryAFile(&info.parent[info.index])){
+		fileCheck = 1;
+	}
+
+	free(path);
+
+    return fileCheck;
+}
+
 // This function allocates a new block for directory,initialize the . and .. 
 //, write them to disk. Then it loads the parent directory entries into memory 
 // to update with the new folder's metadata.
