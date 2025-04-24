@@ -276,7 +276,7 @@ int freeBlock(int num){
 	//check if block is free or not by using
 	//the byteIndex, bitPosition, and binary
 	//Shift positions
-	if(!(freeMap[byteIndex] & binShift) == 0){
+	if((freeMap[byteIndex] & binShift) == 0){
 		printf("Block was already free");
 		free(freeMap);
 		return -1;
