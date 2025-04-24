@@ -199,7 +199,7 @@ int fs_mkdir(const char *pathname, mode_t mode){
     
     free(dirArray);
 
-	FileDirectory *loadArray = (FileDirectory*)malloc(dirSize);
+	FileDirectory *loadArray = loadDirectory(info.parent);
 		if(loadArray == NULL){
 		printf("loadArray failed to allocate memory\n");
 		return -1;
@@ -229,7 +229,7 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
     LBAwrite(loadArray, dirBlock, info.parent->location);
     
-    free(loadArray);
+	free(info.parent);
 	free(path);
 	
     return 0;
