@@ -237,6 +237,97 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
 
 
+int fs_create(const char *pathname){
+    
+	if(pathname == NULL){
+		return -1;
+	}
+	
+	ppinfo info;
+
+	char* path;
+	//make a copy of pathname
+	path = malloc(strlen(pathname) + 1);
+
+	if(path == NULL){
+		return -1;
+	}
+
+	strcpy(path,pathname);
+
+
+	if(parsePath(path,&info) != 0){
+		free(path);
+		return -1;
+	}
+
+	int find = findInDirectory(info.parent,info.lastElementName);
+
+	if(info.lastElementName == NULL){
+		free(path);
+		return -1;
+	}
+
+	if(find >= 0){
+		free(path);
+		return -1;
+	}
+
+
+
+	int rootSize = sizeof(FileDirectory);
+
+    int blockSize = VCBPtr->blockSize;
+
+    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+
+    int dirBlock = (dirSize + (blockSize - 1))/ (blockSize); //calculate how many block we need
+
+	int newFileBlock = allocateBlock(VCBPtr->totalBlocks, blockSize, VCBPtr);
+		if(newFileBlock < 0){
+			free(path);
+			return -1;
+		}
+	
+
+	FileDirectory *loadArray = loadDirectory(info.parent);
+		if(loadArray == NULL){
+		printf("loadArray failed to allocate memory\n");
+		return -1;
+	}
+	//set the pointer to the beginning and end
+	
+	FileDirectory *start = loadArray;
+	
+	FileDirectory *end =  loadArray + MAX_DIRECTORY_SIZE;
+	//use them to traverse the directory
+	while(start < end){
+		if(*start->name == 0){ // empty space to write
+			strncpy(start->name, info.lastElementName, MAX_NAME_LENGTH);
+			*(start->name + MAX_DIRECTORY_SIZE) = '\0'; //null terminator
+			//set the information
+			start->size = 0;
+			start->location = newFileBlock;
+			start->fileType = FT_REGFILE;
+			start->timeCreated = time(NULL);
+			start->timeModified = time(NULL);
+			
+			break;
+			}
+		
+		start++;	
+	}
+
+    LBAwrite(loadArray, dirBlock, info.parent->location);
+    
+	free(info.parent);
+	free(path);
+	
+    return 0;
+}
+
+
+
 //file system function to remove a directory given the 
 //path name. It will
 int fs_rmdir(const char *pathname){
