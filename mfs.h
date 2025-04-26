@@ -108,6 +108,8 @@ int findInDirectory(FileDirectory *dir, const char *name);
 FileDirectory *loadDirectory(FileDirectory *entry);
 int isDirectoryEntryADirectory(FileDirectory *entry);
 int isDirectoryEntryAFile(FileDirectory *entry);
+int fs_TRUNC(const char *pathname);
+int fs_create(const char *pathname);
 
 
 #endif

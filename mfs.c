@@ -327,6 +327,75 @@ int fs_create(const char *pathname){
 }
 
 
+int fs_TRUNC(const char *pathname){
+    
+	if(pathname == NULL){
+		return -1;
+	}
+	
+	ppinfo info;
+
+	char* path;
+	//make a copy of pathname
+	path = malloc(strlen(pathname) + 1);
+
+	if(path == NULL){
+		return -1;
+	}
+
+	strcpy(path,pathname);
+
+
+	if(parsePath(path,&info) != 0){
+		free(path);
+		return -1;
+	}
+
+	FileDirectory *loadArray = &info.parent[info.index];
+	
+	if(loadArray == NULL){
+		free(path);
+		return -1;
+	}
+
+	if(!isDirectoryEntryAFile(loadArray)){
+		printf("Not a file");
+		free(path);
+		return -1;
+	}
+
+	
+	freeBlock(loadArray->location);
+
+	int rootSize = sizeof(FileDirectory);
+
+    int blockSize = VCBPtr->blockSize;
+
+    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+
+    int dirBlock = (dirSize + (blockSize - 1))/ (blockSize); //calculate how many block we need
+
+	int newFileBlock = allocateBlock(VCBPtr->totalBlocks, blockSize, VCBPtr);
+		if(newFileBlock < 0){
+			free(path);
+			return -1;
+	}
+	
+	loadArray->size = 0;
+	loadArray->location = newFileBlock;
+	loadArray->timeModified = time(NULL);
+
+
+
+    LBAwrite(info.parent, dirBlock, info.parent->location);
+    
+	free(info.parent);
+	free(path);
+	
+    return 0;
+}
+
+
 
 //file system function to remove a directory given the 
 //path name. It will
