@@ -21,6 +21,7 @@
 #include <fcntl.h>
 #include "b_io.h"
 #include "fsInit.h"
+#include "mfs.h"
 
 #define MAXFCBS 20
 #define B_CHUNK_SIZE 512
@@ -72,23 +73,57 @@ b_io_fd b_open (char * filename, int flags)
 	{
 	b_io_fd returnFd;
 	FileDirectory * fi;
-    if (!(flags == O_RDONLY || flags == O_WRONLY || flags == O_RDWR)) {	// validates access flags
+
+    if (!(flags == O_RDONLY || flags == O_WRONLY || flags == O_RDWR ||
+		(flags & O_CREAT) || (flags & O_TRUNC) || (flags & O_APPEND))) {	// validates access flags
         return -3;  // invalids flag error
     }
+
 	if (startup == 0) b_init();  //Initialize our system
 	fi = GetFileInfo(filename);
+
+	//O_CREATE case
 	if(fi == NULL){
-		return(-1);
+		if(flags & O_CREAT){
+			if(fs_create(filename) != 0){
+				printf("fs_create failed");
+				return -1;
+			}
+		}
+		else{
+			printf("File does not exist and cannot be created");
+			return -1;
+		}
+
 	}
+
+	//O_TRUNC case
+	if((flags & O_TRUNC)){
+		if(fs_TRUNC(filename) != 0){
+			printf("Truncation failed");
+			return -1;
+		}
+
+		//check to make sure it has the current file info
+		fi = GetFileInfo(filename);
+
+		if(fi == NULL){
+			printf("File info empty");
+			return -1;
+		}
+	}
+
 	char * buf = malloc(B_CHUNK_SIZE);
 	if(buf == NULL){
 		return(-999);
 	}
+
 	returnFd = b_getFCB();				// get our own file descriptor
 	if(returnFd < 0){
 		free(buf);
 		return (-2);
-	}									// check for error - all used FCB's
+	}				
+						// check for error - all used FCB's
 	fcbArray[returnFd].fi = fi;
 	fcbArray[returnFd].buf = buf;
 	fcbArray[returnFd].index = 0;
@@ -96,6 +131,13 @@ b_io_fd b_open (char * filename, int flags)
 	fcbArray[returnFd].currentBlock = 0;
 	fcbArray[returnFd].numBlock = (fi->size + (B_CHUNK_SIZE-1))/B_CHUNK_SIZE;
 	fcbArray[returnFd].flags = flags;
+
+	//O_APPEND case
+	// if(flags & O_APPEND){
+	// 	//move index to EOF and then move block pointer
+	// 	fcbArray[returnFd].index = fi->size % B_CHUNK_SIZE;
+	// 	fcbArray[returnFd].currentBlock = fi->size / B_CHUNK_SIZE;
+	// }
 
 	return (returnFd);						
 	}
