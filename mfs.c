@@ -85,6 +85,9 @@ int fs_delete(char *filename) {
 
 
 	if(parsePath(path,&info) != 0){
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		free(path);
 		return -1;
 	}
@@ -158,7 +161,9 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
 
 	if(parsePath(path,&info) != 0){
-		free(info.parent);
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		free(path);
 		return -1;
 	}
@@ -291,6 +296,9 @@ int fs_CREATE(const char *pathname){
 
 
 	if(parsePath(path,&info) != 0){
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		free(path);
 		return -1;
 	}
@@ -371,6 +379,9 @@ int fs_TRUNC(const char *pathname){
 	path = malloc(strlen(pathname) + 1);
 
 	if(path == NULL){
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		return -1;
 	}
 
@@ -449,6 +460,9 @@ int fs_APPEND(const char *pathname){
 	
 	//check for valid parsing to find file/path
 	if(parsePath(path, &info) != 0){
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		free(path);
 		return -1;
 	}
@@ -502,7 +516,9 @@ int fs_rmdir(const char *pathname){
 	//of chosen entry
 	if(parsePath(filePathCopy, &info) != 0){
 		printf("Parsing failed");
-		free(info.parent);
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		free(filePathCopy);
 		return -1;
 	}
@@ -589,12 +605,16 @@ fdDir * fs_opendir(const char *pathname){
 
 
 	if(parsePath(path,&info) != 0){
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		free(path);
 		return NULL;
 	}
 
 
 	if(!isDirectoryEntryADirectory(&info.parent[info.index])){
+		free(info.parent);
 		free(path);
 		return NULL;
 	}
@@ -773,6 +793,9 @@ int fs_isFile(char * filename){
 
 
 	if(parsePath(path,&info) != 0){
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		free(path);
 		return -1;
 	}
@@ -811,6 +834,9 @@ int fs_stat(const char *path, struct fs_stat *buf){
 	//check to see if path 
 	if(parsePath(filePathCopy, &info) != 0 || info.index < 0){
 		printf("path doesn't exist");
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		free(filePathCopy);
 		return -1;
 	}
@@ -953,13 +979,16 @@ FileDirectory *GetFileInfo(char * pathname){
 
 
 	if(parsePath(path,&info) != 0){
-		free(info.parent);
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		free(path);
 		return NULL;
 	}
 
 
 	if(!(isDirectoryEntryADirectory(&info.parent[info.index])||isDirectoryEntryAFile(&info.parent[info.index]))){
+		free(info.parent);
 		free(path);
 		return NULL;
 	}
