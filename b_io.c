@@ -135,6 +135,11 @@ b_io_fd b_open (char * filename, int flags)
 
 	//O_APPEND case
 	if(flags & O_APPEND){
+		int fileSize = fs_APPEND(filename);
+		if(fileSize < 0){
+			printf("FileSize Error b_io_fd b_open");
+			return -1;
+		}
 		//move index to EOF and then move block pointer
 		fcbArray[returnFd].index = fi->size % B_CHUNK_SIZE;
 		fcbArray[returnFd].currentBlock = fi->size / B_CHUNK_SIZE;

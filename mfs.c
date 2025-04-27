@@ -392,14 +392,65 @@ int fs_TRUNC(const char *pathname){
     return 0;
 }
 
+//file a file by the pathname and return the current size
+//of the file so we can append to EOF. 
+int fs_APPEND(const char *pathname){
+	//check valid pathname
+	if(pathname == NULL){
+		printf("path invalid fs_APPEND");
+		return -1;
+	}
 
+	ppinfo info;
+
+	char *path = malloc(strlen(pathname) + 1);
+
+	//check for proper allocation
+	if(path == NULL){
+		printf("path failed to allocate fs_APPEND");
+		return -1;
+	}
+
+	strcpy(path, pathname);
+	
+	//check for valid parsing to find file/path
+	if(parsePath(path, &info) != 0){
+		free(path);
+		return -1;
+	}
+
+	FileDirectory *fileEntry = &info.parent[info.index];
+
+	//no file entry
+	if(fileEntry == NULL){
+		printf("No file fs_append");
+		free(info.parent);
+		free(path);
+		return -1;
+	}
+
+	//check if the entry is a file
+	if(!isDirectoryEntryADirectory(fileEntry)){
+		printf("Not a valid file fs_APPEND");
+		free(info.parent);
+		free(path);
+		return -1;
+	}
+
+	int fileSize = fileEntry->size;
+
+	free(info.parent);
+	free(path);
+
+	return fileSize;
+}
 
 //file system function to remove a directory given the 
 //path name. It will
 int fs_rmdir(const char *pathname){
 	//check if the path is valid and or the root directory
 	if(pathname == NULL || strcmp(pathname, "/") == 0){
-		printf("path invalid");
+		printf("path invalid fs_rmdir");
 		return -1;
 	}
 
