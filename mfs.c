@@ -670,11 +670,16 @@ int fs_isDir(char * pathname){
 
 	if(parsePath(path,&info) != 0){
 		free(path);
-		free(info.parent);
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
 		return -1;
 	}
 
 	int directoryCheck = 0;
+	if(info.index == -2){
+		directoryCheck = 1;
+	}
 	//if is a directory , set it to 1.
 	if(isDirectoryEntryADirectory(&info.parent[info.index])){
 		directoryCheck = 1;
@@ -823,6 +828,7 @@ int fs_stat(const char *path, struct fs_stat *buf){
 
 	//free the copy when finished
 	free(filePathCopy);
+	free(info.parent);
 
 	return 0;
 }
