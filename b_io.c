@@ -85,7 +85,7 @@ b_io_fd b_open (char * filename, int flags)
 	//O_CREATE case
 	if(fi == NULL){
 		if(flags & O_CREAT){
-			if(fs_create(filename) != 0){
+			if(fs_CREATE(filename) != 0){
 				printf("fs_create failed");
 				return -1;
 			}

@@ -109,7 +109,8 @@ FileDirectory *loadDirectory(FileDirectory *entry);
 int isDirectoryEntryADirectory(FileDirectory *entry);
 int isDirectoryEntryAFile(FileDirectory *entry);
 int fs_TRUNC(const char *pathname);
-int fs_create(const char *pathname);
+int fs_CREATE(const char *pathname);
+int fs_APPEND(const char *pathname);
 
 
 #endif
