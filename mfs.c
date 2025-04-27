@@ -273,7 +273,10 @@ int fs_CREATE(const char *pathname){
 		return -1;
 	}
 
-
+	if(info.parent == NULL){
+		free(path);
+		return -1;
+	}
 
 	int rootSize = sizeof(FileDirectory);
 
@@ -289,17 +292,11 @@ int fs_CREATE(const char *pathname){
 			return -1;
 		}
 	
-
-	FileDirectory *loadArray = loadDirectory(info.parent);
-		if(loadArray == NULL){
-		printf("loadArray failed to allocate memory\n");
-		return -1;
-	}
 	//set the pointer to the beginning and end
 	
-	FileDirectory *start = loadArray;
+	FileDirectory *start = info.parent;
 	
-	FileDirectory *end =  loadArray + MAX_DIRECTORY_SIZE;
+	FileDirectory *end =  start + MAX_DIRECTORY_SIZE;
 	//use them to traverse the directory
 	while(start < end){
 		if(*start->name == 0){ // empty space to write
@@ -318,7 +315,7 @@ int fs_CREATE(const char *pathname){
 		start++;	
 	}
 
-    LBAwrite(loadArray, dirBlock, info.parent->location);
+    LBAwrite(info.parent, dirBlock, info.parent->location);
     
 	free(info.parent);
 	free(path);
@@ -762,13 +759,6 @@ int parsePath(char *path, ppinfo *ppi){
 	int directorySize = MAX_DIRECTORY_SIZE * rootSize;
 	int directoryBlock = (directorySize + (VCBPtr->blockSize - 1)) / VCBPtr->blockSize;
 
-	//start the at the root
-	startParent = (FileDirectory *)malloc(directorySize);
-	//check for failed allocation
-	if(!startParent){
-		printf("startParent failed to allocate");
-		return -1;
-	}
 
 	//ADD later
 	if(path[0] == '/'){
@@ -821,6 +811,7 @@ int parsePath(char *path, ppinfo *ppi){
 		FileDirectory *tempParent = loadDirectory(&parent[idx]);
 		if(!tempParent){
 			free(tempParent);
+			return -2;
 		}
 		parent = tempParent;
 		token1 = token2;
