@@ -464,7 +464,7 @@ int fs_APPEND(const char *pathname){
 	}
 
 	//check if the entry is a file
-	if(!isDirectoryEntryADirectory(fileEntry)){
+	if(!isDirectoryEntryAFile(fileEntry)){
 		printf("Not a valid file fs_APPEND");
 		free(info.parent);
 		free(path);
@@ -670,6 +670,7 @@ int fs_isDir(char * pathname){
 
 	if(parsePath(path,&info) != 0){
 		free(path);
+		free(info.parent);
 		return -1;
 	}
 
@@ -680,8 +681,9 @@ int fs_isDir(char * pathname){
 	}
 
 	free(path);
-
-    return directoryCheck;
+	free(info.parent);
+    
+	return directoryCheck;
 }
 
 //This function gives the next item in the folder. If there are no more items,
@@ -775,7 +777,8 @@ int fs_isFile(char * filename){
 	if(isDirectoryEntryAFile(&info.parent[info.index])){
 		fileCheck = 1;
 	}
-
+	
+	free(info.parent);
 	free(path);
 
     return fileCheck;
@@ -944,6 +947,7 @@ FileDirectory *GetFileInfo(char * pathname){
 
 
 	if(parsePath(path,&info) != 0){
+		free(info.parent);
 		free(path);
 		return NULL;
 	}
@@ -969,6 +973,7 @@ FileDirectory *GetFileInfo(char * pathname){
 	dirArray->timeModified = info.parent[info.index].timeModified;
 	
 	free(path);
+	free(info.parent);
 
     return dirArray;
 }
