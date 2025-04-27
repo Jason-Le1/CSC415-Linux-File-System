@@ -237,7 +237,7 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
 
 
-int fs_create(const char *pathname){
+int fs_CREATE(const char *pathname){
     
 	if(pathname == NULL){
 		return -1;
@@ -876,7 +876,7 @@ FileDirectory *GetFileInfo(char * pathname){
 	}
 
 
-	if(!isDirectoryEntryADirectory(&info.parent[info.index])){
+	if(!(isDirectoryEntryADirectory(&info.parent[info.index])||isDirectoryEntryAFile(&info.parent[info.index]))){
 		free(path);
 		return NULL;
 	}

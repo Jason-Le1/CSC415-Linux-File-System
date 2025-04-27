@@ -89,6 +89,7 @@ b_io_fd b_open (char * filename, int flags)
 				printf("fs_create failed");
 				return -1;
 			}
+		fi = GetFileInfo(filename);
 		}
 		else{
 			printf("File does not exist and cannot be created");
@@ -133,11 +134,11 @@ b_io_fd b_open (char * filename, int flags)
 	fcbArray[returnFd].flags = flags;
 
 	//O_APPEND case
-	// if(flags & O_APPEND){
-	// 	//move index to EOF and then move block pointer
-	// 	fcbArray[returnFd].index = fi->size % B_CHUNK_SIZE;
-	// 	fcbArray[returnFd].currentBlock = fi->size / B_CHUNK_SIZE;
-	// }
+	if(flags & O_APPEND){
+		//move index to EOF and then move block pointer
+		fcbArray[returnFd].index = fi->size % B_CHUNK_SIZE;
+		fcbArray[returnFd].currentBlock = fi->size / B_CHUNK_SIZE;
+	}
 
 	return (returnFd);						
 	}
