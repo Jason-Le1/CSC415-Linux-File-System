@@ -150,20 +150,44 @@ b_io_fd b_open (char * filename, int flags)
 
 
 // Interface to seek function	
-int b_seek (b_io_fd fd, off_t offset, int whence)
-	{
-	if (startup == 0) b_init();  //Initialize our system
+int b_seek(b_io_fd fd, off_t offset, int whence)
+{
+    if (startup == 0) b_init();  //Initialize our system
+    
+    // Validates the file descriptor
+    // Must be within valid range [0, MAXFCBS)
+    // Must refer to an open file (non-NULL buffer)
+    // Otherwise it will return an error to prevent invalid memory access.
+    if ((fd < 0) || (fd >= MAXFCBS) || (fcbArray[fd].buf == NULL))
+        return -1; //invalid file descriptor
 
-	// check that fd is between 0 and (MAXFCBS-1)
-	if ((fd < 0) || (fd >= MAXFCBS))
-		{
-		return (-1); 					//invalid file descriptor
-		}
-		
-		
-	return (0); //Change this
-	}
+    int newOffset;
 
+    switch (whence)
+    {
+        case SEEK_SET:
+            newOffset = offset;
+            break;
+        case SEEK_CUR:
+            newOffset = (fcbArray[fd].currentBlock * B_CHUNK_SIZE) + fcbArray[fd].index + offset;
+            break;
+        case SEEK_END:
+            newOffset = fcbArray[fd].fi->size + offset;
+            break;
+        default:
+            return -1; // Invalid whence
+    }
+
+    if (newOffset < 0 || newOffset > fcbArray[fd].fi->size)
+        return -1; // Out of bounds seek
+
+    // Updates the internal pointers
+    fcbArray[fd].currentBlock = newOffset / B_CHUNK_SIZE;
+    fcbArray[fd].index = newOffset % B_CHUNK_SIZE;
+    fcbArray[fd].buflen = 0; // Invalidates the buffer to force to reload on next read/write
+
+    return newOffset;
+}
 
 
 // Interface to write function	
