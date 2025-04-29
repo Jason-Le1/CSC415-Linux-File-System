@@ -131,7 +131,7 @@ b_io_fd b_open (char * filename, int flags)
 	fcbArray[returnFd].buflen = 0;
 	fcbArray[returnFd].currentBlock = 0;
 	fcbArray[returnFd].numBlock = (fi->size + (B_CHUNK_SIZE-1))/B_CHUNK_SIZE;
-	fcbArray[returnFd].flags = flags;
+	fcbArray[returnFd].flags = flags & (O_RDONLY| O_WRONLY | O_RDWR);
 
 	//O_APPEND case
 	if(flags & O_APPEND){
