@@ -204,75 +204,82 @@ int b_write (b_io_fd fd, char * buffer, int count)
 	// check that fd is between 0 and (MAXFCBS-1) and or a open file
 	if ((fd < 0) || (fd >= MAXFCBS || fcbArray[fd].buf == NULL))
 	{
-		printf("invalid file descriptor b_read");
+		printf("invalid file descriptor b_write");
 		return (-1); 					//invalid file descriptor
 	}
-	
-	if(b_O_WRONLY(fcbArray[fd].flags)){
-		printf("Incorrect access b_read");
+
+	//check for valid access
+	if(b_O_RDONLY(fcbArray[fd].flags)){
+		printf("Invalid access, reading in b_write");
+		return -1;
+	}
+		
+	//check for empty buffer and or invalid bytes read
+	if(buffer == NULL || count <= 0){
+		printf("Buffer or required bytes read is invalid b_read");
+		return(-1);
+	}
+		
+	int totalBytesWritten = 0;
+	int leftOverByteBuffer = 0;
+	int bytesToCopy = 0;
+	int currentOffset = 0;
+
+	//loop to continue writing if the amount of bytes to read
+	//is more than 0
+	while(count > 0){
+		//calculate for space left in the buffer
+		leftOverByteBuffer = B_CHUNK_SIZE - fcbArray[fd].index;
+
+		//check if the bytes need to copy is less than the 
+		//space left in the buffer
+		if(count < leftOverByteBuffer){
+			bytesToCopy = count;
+		}
+		//copy everything that you can to the buffer
+		else{
+			bytesToCopy = leftOverByteBuffer;
+		}
+
+		//copy content from our buffer
+		memcpy(fcbArray[fd].buf + fcbArray[fd].index, buffer + totalBytesWritten, bytesToCopy);
+
+		//move the buffer index by the bytes copied and 
+		//update the total amount of bytes written.
+		//afterwords, decrease the byte copy count
+		fcbArray[fd].index += bytesToCopy;
+		totalBytesWritten += bytesToCopy;
+		count -= bytesToCopy;
+
+		//check to see if the buffer is full when copied
+		if(fcbArray[fd].index == B_CHUNK_SIZE){
+			//write to disk and return an error if done incorrectly
+			if(LBAwrite(fcbArray[fd].buf, 1, fcbArray[fd].currentBlock + fcbArray[fd].fi->location) != 1){
+				printf("Error with writing in b_write");
+				return -1;
+			}
+			
+			//move to the next block and then reset buffer to beginning
+			fcbArray[fd].currentBlock += 1;
+			fcbArray[fd].index = 0;
+		}
+	}
+
+	//calculate the file offset
+	currentOffset = (fcbArray[fd].currentBlock * B_CHUNK_SIZE) + fcbArray[fd].index;
+
+	//update the file size
+	if(currentOffset > fcbArray[fd].fi->size){
+		fcbArray[fd].fi->size = currentOffset;
+	}
+
+	//return the bytes written. it should match the count given
+	if(totalBytesWritten != count){
+		printf("bytes copied does not match bytes required in b_write");
 		return -1;
 	}
 
-	//check for empty buffer and or invalid bytes read
-	if(buffer == NULL || count <= 0){
-		printf("Buffer of required bytes read is invalid b_read");
-		return(-1);
-	}
-
-	remainingBytesInMyBuffer = fcbArray[fd].buflen - fcbArray[fd].index;
-	int amountAlreadyDelievered = (fcbArray[fd].currentBlock * B_CHUNK_SIZE) - remainingBytesInMyBuffer;
-
-	if((count + amountAlreadyDelievered) > fcbArray[fd].fi->size)
-	{
-		count = fcbArray[fd].fi->size - amountAlreadyDelievered;
-	}
-	if(count < 0){
-		printf("ERROR");
-	}
-
-	if(remainingBytesInMyBuffer >= count){
-		part1 = count;
-		part2 = 0;
-		part3 = 0;
-	}
-	else{
-		part1 = remainingBytesInMyBuffer;
-		part3 = count - remainingBytesInMyBuffer;
-		numberOfBlocksToCopy = part3/B_CHUNK_SIZE;
-		part2 = numberOfBlocksToCopy*B_CHUNK_SIZE;
-		part3 = part3 - part2;
-	}
-	if(part1 > 0){
-		memcpy(buffer,fcbArray[fd].buf + fcbArray[fd].index,part1);
-		fcbArray[fd].index = fcbArray[fd].index +part1;
-	}
-	if(part2 > 0){
-		bytesWrite = LBAread(buffer+part1,numberOfBlocksToCopy,
-		fcbArray[fd].currentBlock +fcbArray[fd].fi->location);
-	
-	fcbArray[fd].currentBlock += numberOfBlocksToCopy;
-	part2 = bytesWrite * B_CHUNK_SIZE;
-	}
-
-	if(part3 > 0){
-		bytesWrite = LBAread(fcbArray[fd].buf,1,
-		fcbArray[fd].currentBlock +fcbArray[fd].fi->location);
-		bytesWrite = bytesWrite * B_CHUNK_SIZE;
-		fcbArray[fd].currentBlock +=1;
-		fcbArray[fd].index = 0;
-		fcbArray[fd].buflen = bytesWrite;
-		
-		if(bytesWrite<part3){
-			part3 = bytesWrite;
-		}
-		if(part3>0){
-			memcpy(buffer + part1 +part2,fcbArray[fd].buf + fcbArray[fd].index,part3);
-			fcbArray[fd].index = fcbArray[fd].index +part3;
-
-		}}
-	
-	bytesReturned = part1 +part2 + part3;
-	return(bytesReturned);
+	return totalBytesWritten;
 	}
 
 
