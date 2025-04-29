@@ -119,12 +119,12 @@ b_io_fd b_open (char * filename, int flags)
 		return(-999);
 	}
 
-	returnFd = b_getFCB();				// get our own file descriptor
+	returnFd = b_getFCB();	// get our own file descriptor
 	if(returnFd < 0){
 		free(buf);
 		return (-2);
 	}				
-						// check for error - all used FCB's
+	// check for error - all used FCB's
 	fcbArray[returnFd].fi = fi;
 	fcbArray[returnFd].buf = buf;
 	fcbArray[returnFd].index = 0;
@@ -236,17 +236,27 @@ int b_read (b_io_fd fd, char * buffer, int count)
 
 	if (startup == 0) b_init();  //Initialize our system
 
-	// check that fd is between 0 and (MAXFCBS-1)
-	if ((fd < 0) || (fd >= MAXFCBS))
-		{
+	// check that fd is between 0 and (MAXFCBS-1) and or a open file
+	if ((fd < 0) || (fd >= MAXFCBS || fcbArray[fd].buf == NULL))
+	{
+		printf("invalid file descriptor b_read");
 		return (-1); 					//invalid file descriptor
-		}
+	}
 	
-	if(fcbArray[fd].fi == NULL){
+	if(isb_O_WRONLY(fcbArray[fd].flags)){
+		printf("Incorrect access b_read");
+		return -1;
+	}
+
+	//check for empty buffer and or invalid bytes read
+	if(buffer == NULL || count <= 0){
+		printf("Buffer of required bytes read is invalid b_read");
 		return(-1);
 	}
+
 	remainingBytesInMyBuffer = fcbArray[fd].buflen - fcbArray[fd].index;
 	int amountAlreadyDelievered = (fcbArray[fd].currentBlock * B_CHUNK_SIZE) - remainingBytesInMyBuffer;
+
 	if((count + amountAlreadyDelievered) > fcbArray[fd].fi->size)
 	{
 		count = fcbArray[fd].fi->size - amountAlreadyDelievered;
@@ -297,7 +307,7 @@ int b_read (b_io_fd fd, char * buffer, int count)
 		}}
 	
 	bytesReturned = part1 +part2 + part3;
-	return(bytesReturned);	//Change this
+	return(bytesReturned);
 	}
 	
 // Interface to Close the file	
@@ -319,3 +329,20 @@ int b_close (b_io_fd fd)
 
 
 	}
+
+
+
+//helper function to check the flag for read only
+static int b_O_RDONLY(int flags){
+	return (flags & O_RDONLY) != 0;
+}
+
+//helper function to check the flag for write only
+static int b_O_WRONLY(int flags){
+	return (flags & O_WRONLY) != 0;
+}
+
+//helper function to check the flag for read/write
+static int b_O_RDWR(int flags){
+	return (flags & O_RDWR) != 0;
+}

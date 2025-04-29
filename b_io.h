@@ -23,6 +23,10 @@ int b_read (b_io_fd fd, char * buffer, int count);
 int b_write (b_io_fd fd, char * buffer, int count);
 int b_seek (b_io_fd fd, off_t offset, int whence);
 int b_close (b_io_fd fd);
+static int b_O_RDONLY(int flags);
+static int b_O_WRONLY(int flags);
+static int b_O_RDWR(int flags);
+
 
 #endif
 
