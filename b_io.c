@@ -193,16 +193,86 @@ int b_seek(b_io_fd fd, off_t offset, int whence)
 // Interface to write function	
 int b_write (b_io_fd fd, char * buffer, int count)
 	{
+	int bytesWrite;
+	int bytesReturned;
+	int part1, part2, part3;
+	int numberOfBlocksToCopy;
+	int remainingBytesInMyBuffer;
+
 	if (startup == 0) b_init();  //Initialize our system
 
-	// check that fd is between 0 and (MAXFCBS-1)
-	if ((fd < 0) || (fd >= MAXFCBS))
-		{
+	// check that fd is between 0 and (MAXFCBS-1) and or a open file
+	if ((fd < 0) || (fd >= MAXFCBS || fcbArray[fd].buf == NULL))
+	{
+		printf("invalid file descriptor b_read");
 		return (-1); 					//invalid file descriptor
+	}
+	
+	if(b_O_RONLY(fcbArray[fd].flags)){
+		printf("Incorrect access b_read");
+		return -1;
+	}
+
+	//check for empty buffer and or invalid bytes read
+	if(buffer == NULL || count <= 0){
+		printf("Buffer of required bytes read is invalid b_read");
+		return(-1);
+	}
+
+	remainingBytesInMyBuffer = fcbArray[fd].buflen - fcbArray[fd].index;
+	int amountAlreadyDelievered = (fcbArray[fd].currentBlock * B_CHUNK_SIZE) - remainingBytesInMyBuffer;
+
+	if((count + amountAlreadyDelievered) > fcbArray[fd].fi->size)
+	{
+		count = fcbArray[fd].fi->size - amountAlreadyDelievered;
+	}
+	if(count < 0){
+		printf("ERROR");
+	}
+
+	if(remainingBytesInMyBuffer >= count){
+		part1 = count;
+		part2 = 0;
+		part3 = 0;
+	}
+	else{
+		part1 = remainingBytesInMyBuffer;
+		part3 = count - remainingBytesInMyBuffer;
+		numberOfBlocksToCopy = part3/B_CHUNK_SIZE;
+		part2 = numberOfBlocksToCopy*B_CHUNK_SIZE;
+		part3 = part3 - part2;
+	}
+	if(part1 > 0){
+		memcpy(buffer,fcbArray[fd].buf + fcbArray[fd].index,part1);
+		fcbArray[fd].index = fcbArray[fd].index +part1;
+	}
+	if(part2 > 0){
+		bytesWrite = LBAread(buffer+part1,numberOfBlocksToCopy,
+		fcbArray[fd].currentBlock +fcbArray[fd].fi->location);
+	
+	fcbArray[fd].currentBlock += numberOfBlocksToCopy;
+	part2 = bytesWrite * B_CHUNK_SIZE;
+	}
+
+	if(part3 > 0){
+		bytesWrite = LBAread(fcbArray[fd].buf,1,
+		fcbArray[fd].currentBlock +fcbArray[fd].fi->location);
+		bytesWrite = bytesWrite * B_CHUNK_SIZE;
+		fcbArray[fd].currentBlock +=1;
+		fcbArray[fd].index = 0;
+		fcbArray[fd].buflen = bytesWrite;
+		
+		if(bytesWrite<part3){
+			part3 = bytesWrite;
 		}
-		
-		
-	return (0); //Change this
+		if(part3>0){
+			memcpy(buffer + part1 +part2,fcbArray[fd].buf + fcbArray[fd].index,part3);
+			fcbArray[fd].index = fcbArray[fd].index +part3;
+
+		}}
+	
+	bytesReturned = part1 +part2 + part3;
+	return(bytesReturned);
 	}
 
 
