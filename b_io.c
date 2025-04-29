@@ -243,7 +243,7 @@ int b_read (b_io_fd fd, char * buffer, int count)
 		return (-1); 					//invalid file descriptor
 	}
 	
-	if(isb_O_WRONLY(fcbArray[fd].flags)){
+	if(b_O_WRONLY(fcbArray[fd].flags)){
 		printf("Incorrect access b_read");
 		return -1;
 	}
