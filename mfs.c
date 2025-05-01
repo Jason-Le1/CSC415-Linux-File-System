@@ -277,8 +277,9 @@ int fs_mkdir(const char *pathname, mode_t mode){
 
 
 int fs_CREATE(const char *pathname){
-    
+    //check for valid pathnames
 	if(pathname == NULL){
+		printf("Pathname doesn't exist in fs_create");
 		return -1;
 	}
 	
@@ -288,22 +289,28 @@ int fs_CREATE(const char *pathname){
 	//make a copy of pathname
 	path = malloc(strlen(pathname) + 1);
 
+	//check if path allocated
 	if(path == NULL){
+		printf("Path failed to allocate in fs_create");
 		return -1;
 	}
 
 	strcpy(path,pathname);
 
-
+	//check if parsing succeeded
 	if(parsePath(path,&info) != 0){
 		if(info.parent!=NULL){
 			free(info.parent);
 		}
 		free(path);
+		printf("Parsepath in fs_create failed");
 		return -1;
 	}
 
+	//check for valid lastElementNames and parents
 	if(info.lastElementName == NULL || info.parent == NULL){
+		printf("no valid lastElement or parent in fs_create");
+		free(info.parent);
 		free(path);
 		return -1;
 	}
@@ -311,7 +318,9 @@ int fs_CREATE(const char *pathname){
 
 	int find = findInDirectory(info.parent,info.lastElementName);
 
+	//check if the file already exists
 	if(find >= 0){
+		printf("File already exists in fs_create");
 		free(info.parent);
 		free(path);
 		return -1;
@@ -327,13 +336,13 @@ int fs_CREATE(const char *pathname){
 
     int dirBlock = (dirSize + (blockSize - 1))/ (blockSize); //calculate how many block we need
 
+	//check for successful allocation
 	int newFileBlock = allocateBlock(VCBPtr->totalBlocks, blockSize, VCBPtr);
-		if(newFileBlock < 0){
-			free(path);
-			return -1;
-		}
-	
-
+	if(newFileBlock < 0){
+		printf("newFileBlock failed to allocate in fs_create");
+		free(path);
+		return -1;
+	}
 
 	
 	FileDirectory *start = info.parent;
@@ -342,8 +351,10 @@ int fs_CREATE(const char *pathname){
 	//use them to traverse the directory
 	while(start < end){
 		if(start->name[0] == '\0'){ // empty space to write
-			strncpy(start->name, info.lastElementName, MAX_NAME_LENGTH);
-			start->name[MAX_NAME_LENGTH-1] = '\0'; //null terminator
+			// strncpy(start->name, info.lastElementName, MAX_NAME_LENGTH);
+			// start->name[MAX_NAME_LENGTH-1] = '\0'; //null terminator
+			snprintf(start->name, MAX_NAME_LENGTH, "%s", info.lastElementName);
+
 			//set the information
 			start->size = 0;
 			start->location = newFileBlock;
@@ -357,7 +368,24 @@ int fs_CREATE(const char *pathname){
 		start++;	
 	}
 
-    LBAwrite(info.parent, dirBlock, info.parent[0].location);
+	//check if there is space in the directory
+	if(start == end){
+		printf("No available directory entry slots in fs_create");
+		freeBlock(newFileBlock);
+		free(info.parent);
+		free(path);
+		return -1;
+	}
+
+	printf("Creating file '%s' at location %d (parent location: %d)\n", start->name, start->location, info.parent[0].location);
+
+	//check for successful LBAwrite
+    if(LBAwrite(info.parent, dirBlock, info.parent[0].location) < dirBlock){
+		printf("LBAwrite failed in fs_create");
+		free(info.parent);
+		free(path);
+		return -1;
+	}
     
 	free(info.parent);
 	free(path);
@@ -1035,6 +1063,8 @@ int isDirectoryEntryADirectory(FileDirectory *entry){
 	return entry->fileType == FT_DIRECTORY;
 }
 
+//checks if a given entry is a directory entry.
+//suggested helper function from lecture
 int isDirectoryEntryAFile(FileDirectory *entry){
 	return entry->fileType == FT_REGFILE;
 }
@@ -1044,14 +1074,11 @@ int isDirectoryEntryAFile(FileDirectory *entry){
 //getFileInfo to be a helper function to parsepath
 FileDirectory *loadDirectory(FileDirectory *entry){
 	int rootSize = sizeof(FileDirectory);
-
     int blockSize = VCBPtr->blockSize;
-
-    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
-
+    int dirSize = MAX_DIRECTORY_SIZE * sizeof(FileDirectory);
     int dirBlock = (dirSize + (blockSize- 1))/ (blockSize); //calculate how many block we need
 
-    FileDirectory *dirArray = (FileDirectory*)malloc(dirSize);
+    FileDirectory *dirArray = (FileDirectory*)malloc(dirBlock * blockSize);
 
 	//check if properly allocated
 	if(dirArray == NULL){

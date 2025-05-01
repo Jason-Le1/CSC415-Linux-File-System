@@ -220,7 +220,7 @@ int b_write (b_io_fd fd, char * buffer, int count)
 		
 	//check for empty buffer and or invalid bytes read
 	if(buffer == NULL || count <= 0){
-		printf("Buffer or required bytes read is invalid b_read");
+		printf("Buffer or required bytes read is invalid in b_write");
 		return(-1);
 	}
 		
