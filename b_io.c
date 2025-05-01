@@ -32,9 +32,10 @@ typedef struct b_fcb
 	char * buf;		//holds the open file buffer
 	int index;		//holds the current position in the buffer
 	int buflen;		//holds how many valid bytes are in the buffer
-	int currentBlock; //holds the current block num
-	int numBlock; //holds how many num of block
+	int currentBlockIndex; //holds the current block number
+	int totalBlock; //holds total number of blocks
 	int flags; //holds access mode for O_RDONLY, O_WRONLY, O_RDWR
+	int fileIndex;
 	} b_fcb;
 	
 b_fcb fcbArray[MAXFCBS];
@@ -71,25 +72,23 @@ b_io_fd b_getFCB ()
 // O_RDONLY, O_WRONLY, or O_RDWR
 b_io_fd b_open (char * filename, int flags)
 	{
-	b_io_fd returnFd;
-	FileDirectory * fi;
 
     if (!(flags == O_RDONLY || flags == O_WRONLY || flags == O_RDWR ||
 		(flags & O_CREAT) || (flags & O_TRUNC) || (flags & O_APPEND))) {	// validates access flags
         return -3;  // invalids flag error
     }
 
-	if (startup == 0) b_init();  //Initialize our system
-	fi = GetFileInfo(filename);
+	if (0 == startup) b_init(); // ensures the system is initialized
+	FileDirectory * info = GetFileInfo(filename);
 
 	//O_CREATE case
-	if(fi == NULL){
+	if(info == NULL){
 		if(flags & O_CREAT){
 			if(fs_CREATE(filename) != 0){
 				printf("fs_create failed");
 				return -1;
 			}
-		fi = GetFileInfo(filename);
+		info = GetFileInfo(filename);
 		}
 		else{
 			printf("File does not exist and cannot be created");
@@ -97,6 +96,7 @@ b_io_fd b_open (char * filename, int flags)
 		}
 
 	}
+	
 
 	//O_TRUNC case
 	if((flags & O_TRUNC)){
@@ -106,32 +106,36 @@ b_io_fd b_open (char * filename, int flags)
 		}
 
 		//check to make sure it has the current file info
-		fi = GetFileInfo(filename);
+		info = GetFileInfo(filename);
 
-		if(fi == NULL){
+		if(info == NULL){
 			printf("File info empty");
 			return -1;
 		}
 	}
 
-	char * buf = malloc(B_CHUNK_SIZE);
-	if(buf == NULL){
-		return(-999);
-	}
-
-	returnFd = b_getFCB();	// get our own file descriptor
-	if(returnFd < 0){
+	 // allocate buffer for file
+    char *buf;
+    buf = (char *) malloc(B_CHUNK_SIZE);
+    if (NULL == buf)
+    {
+        return -1;
+    }
+	b_io_fd fd = b_getFCB();
+	
+	if(fd < 0){
 		free(buf);
 		return (-2);
 	}				
-	// check for error - all used FCB's
-	fcbArray[returnFd].fi = fi;
-	fcbArray[returnFd].buf = buf;
-	fcbArray[returnFd].index = 0;
-	fcbArray[returnFd].buflen = 0;
-	fcbArray[returnFd].currentBlock = 0;
-	fcbArray[returnFd].numBlock = (fi->size + (B_CHUNK_SIZE-1))/B_CHUNK_SIZE;
-	fcbArray[returnFd].flags = flags & (O_RDONLY| O_WRONLY | O_RDWR);
+
+ 	fcbArray[fd].fi = info;
+    fcbArray[fd].buf = buf;
+    fcbArray[fd].index = 0;
+    fcbArray[fd].buflen = 0;
+    fcbArray[fd].currentBlockIndex = 0;
+	fcbArray[fd].fileIndex = 0;
+	fcbArray[fd].totalBlock = (info->size + B_CHUNK_SIZE - 1)/B_CHUNK_SIZE;
+	fcbArray[fd].flags = flags & (O_RDONLY| O_WRONLY | O_RDWR);
 
 	//O_APPEND case
 	if(flags & O_APPEND){
@@ -141,11 +145,11 @@ b_io_fd b_open (char * filename, int flags)
 			return -1;
 		}
 		//move index to EOF and then move block pointer
-		fcbArray[returnFd].index = fi->size % B_CHUNK_SIZE;
-		fcbArray[returnFd].currentBlock = fi->size / B_CHUNK_SIZE;
+		fcbArray[fd].index = info->size % B_CHUNK_SIZE;
+		fcbArray[fd].currentBlockIndex = info->size / B_CHUNK_SIZE;
 	}
 
-	return (returnFd);						
+	return (fd);						
 	}
 
 
@@ -169,7 +173,7 @@ int b_seek(b_io_fd fd, off_t offset, int whence)
             newOffset = offset;
             break;
         case SEEK_CUR:
-            newOffset = (fcbArray[fd].currentBlock * B_CHUNK_SIZE) + fcbArray[fd].index + offset;
+            newOffset = (fcbArray[fd].currentBlockIndex * B_CHUNK_SIZE) + fcbArray[fd].index + offset;
             break;
         case SEEK_END:
             newOffset = fcbArray[fd].fi->size + offset;
@@ -182,7 +186,7 @@ int b_seek(b_io_fd fd, off_t offset, int whence)
         return -1; // Out of bounds seek
 
     // Updates the internal pointers
-    fcbArray[fd].currentBlock = newOffset / B_CHUNK_SIZE;
+    fcbArray[fd].currentBlockIndex = newOffset / B_CHUNK_SIZE;
     fcbArray[fd].index = newOffset % B_CHUNK_SIZE;
     fcbArray[fd].buflen = 0; // Invalidates the buffer to force to reload on next read/write
 
@@ -254,19 +258,19 @@ int b_write (b_io_fd fd, char * buffer, int count)
 		//check to see if the buffer is full when copied
 		if(fcbArray[fd].index == B_CHUNK_SIZE){
 			//write to disk and return an error if done incorrectly
-			if(LBAwrite(fcbArray[fd].buf, 1, fcbArray[fd].currentBlock + fcbArray[fd].fi->location) != 1){
+			if(LBAwrite(fcbArray[fd].buf, 1, fcbArray[fd].currentBlockIndex + fcbArray[fd].fi->location) != 1){
 				printf("Error with writing in b_write");
 				return -1;
 			}
 			
 			//move to the next block and then reset buffer to beginning
-			fcbArray[fd].currentBlock += 1;
+			fcbArray[fd].currentBlockIndex += 1;
 			fcbArray[fd].index = 0;
 		}
 	}
 
 	//calculate the file offset
-	currentOffset = (fcbArray[fd].currentBlock * B_CHUNK_SIZE) + fcbArray[fd].index;
+	currentOffset = (fcbArray[fd].currentBlockIndex * B_CHUNK_SIZE) + fcbArray[fd].index;
 
 	//update the file size
 	if(currentOffset > fcbArray[fd].fi->size){
@@ -305,11 +309,7 @@ int b_write (b_io_fd fd, char * buffer, int count)
 //  +-------------+------------------------------------------------+--------+
 int b_read (b_io_fd fd, char * buffer, int count)
 	{
-	int bytesRead;
-	int bytesReturned;
-	int part1, part2, part3;
-	int numberOfBlocksToCopy;
-	int remainingBytesInMyBuffer;
+
 
 	if (startup == 0) b_init();  //Initialize our system
 
@@ -319,91 +319,85 @@ int b_read (b_io_fd fd, char * buffer, int count)
 		printf("invalid file descriptor b_read");
 		return (-1); 					//invalid file descriptor
 	}
-	
-	//check for valid access 
+
+	//check for valid access
 	if(b_O_WRONLY(fcbArray[fd].flags)){
 		printf("Invalid access, writing in b_read");
 		return -1;
 	}
-
+		
 	//check for empty buffer and or invalid bytes read
 	if(buffer == NULL || count <= 0){
 		printf("Buffer or required bytes read is invalid b_read");
 		return(-1);
 	}
-
-	remainingBytesInMyBuffer = fcbArray[fd].buflen - fcbArray[fd].index;
-	int amountAlreadyDelievered = (fcbArray[fd].currentBlock * B_CHUNK_SIZE) - remainingBytesInMyBuffer;
-
-	if((count + amountAlreadyDelievered) > fcbArray[fd].fi->size)
-	{
-		count = fcbArray[fd].fi->size - amountAlreadyDelievered;
-	}
-	if(count < 0){
-		printf("ERROR");
-	}
-
-	if(remainingBytesInMyBuffer >= count){
-		part1 = count;
-		part2 = 0;
-		part3 = 0;
-	}
-	else{
-		part1 = remainingBytesInMyBuffer;
-		part3 = count - remainingBytesInMyBuffer;
-		numberOfBlocksToCopy = part3/B_CHUNK_SIZE;
-		part2 = numberOfBlocksToCopy*B_CHUNK_SIZE;
-		part3 = part3 - part2;
-	}
-	if(part1 > 0){
-		memcpy(buffer,fcbArray[fd].buf + fcbArray[fd].index,part1);
-		fcbArray[fd].index = fcbArray[fd].index +part1;
-	}
-	if(part2 > 0){
-		bytesRead = LBAread(buffer+part1,numberOfBlocksToCopy,
-		fcbArray[fd].currentBlock +fcbArray[fd].fi->location);
-	
-	fcbArray[fd].currentBlock += numberOfBlocksToCopy;
-	part2 = bytesRead * B_CHUNK_SIZE;
-	}
-
-	if(part3 > 0){
-		bytesRead = LBAread(fcbArray[fd].buf,1,
-		fcbArray[fd].currentBlock +fcbArray[fd].fi->location);
-		bytesRead = bytesRead * B_CHUNK_SIZE;
-		fcbArray[fd].currentBlock +=1;
-		fcbArray[fd].index = 0;
-		fcbArray[fd].buflen = bytesRead;
 		
-		if(bytesRead<part3){
-			part3 = bytesRead;
-		}
-		if(part3>0){
-			memcpy(buffer + part1 +part2,fcbArray[fd].buf + fcbArray[fd].index,part3);
-			fcbArray[fd].index = fcbArray[fd].index +part3;
+	b_fcb *fcb;
+    fcb = &fcbArray[fd];
 
-		}}
-	
-	bytesReturned = part1 +part2 + part3;
-	return(bytesReturned);
+    // checks for how many bytes are remaining in the file
+    int remaining;
+    remaining = fcb->fi->size - fcb->fileIndex;
+    if (remaining <= 0)
+        return 0;
+    // doesn't read more than what is left in the file
+    if (count > remaining)
+        count = remaining;
+
+    int bytesCopied = 0;
+    // main loop to fill caller buffer from internal buffer
+    while (bytesCopied < count)
+    {
+        // loads the buffer if empty
+        if (fcb-> index >= fcb->buflen)
+        {
+            // calculates the correct block to read next
+            fcb->currentBlockIndex = fcb->fi->location + (fcb->fileIndex / B_CHUNK_SIZE);
+
+            int bytesLeft;
+            bytesLeft = fcb->fi->size - fcb->fileIndex;
+            int toRead = (bytesLeft > B_CHUNK_SIZE) ? B_CHUNK_SIZE : bytesLeft;
+
+            //reads 1 block into the internal buffer
+            uint64_t blocksRead;
+            blocksRead = LBAread(fcb->buf, 1, fcb->currentBlockIndex);
+            if (blocksRead != 1)
+                break; // reading eroor
+
+            fcb->buflen = toRead;
+            fcb-> index = 0;
+        }
+        //copy the data from the internal buffer to users buffer
+        int bytesAvailable;
+        bytesAvailable = fcb->buflen - fcb-> index;
+        int bytesToCopy;
+        bytesToCopy = (count - bytesCopied < bytesAvailable) ? (count - bytesCopied) : bytesAvailable;
+
+        memcpy(buffer + bytesCopied, fcb->buf + fcb-> index, bytesToCopy);
+        // updates the position and counters
+        fcb-> index += bytesToCopy;
+        fcb->fileIndex += bytesToCopy;
+        bytesCopied += bytesToCopy;
+    }
+
+    return bytesCopied;
 	}
 	
 // Interface to Close the file	
 int b_close (b_io_fd fd)
 	{
-	// check that fd is between 0 and (MAXFCBS-1)
-	if ((fd < 0) || (fd >= MAXFCBS))
-	{
-		return (-1); 					//invalid file descriptor
-	}
-
-	if(fcbArray[fd].buf != NULL){
-		free(fcbArray[fd].buf);
-	}
-	fcbArray[fd].buf = NULL;
-	fcbArray[fd].fi = NULL;
-
-	return 0;
+  //validates the file descriptor
+    if (0 > fd || fd >= MAXFCBS || NULL == fcbArray[fd].fi)
+        return -1;
+    //frees the internal buffer
+    if (fcbArray[fd].buf != NULL)
+    {
+        free(fcbArray[fd].buf);
+        fcbArray[fd].buf = NULL;
+    }
+    // marks that the file control block is free
+    fcbArray[fd].fi = NULL;
+    return 0;
 
 
 	}
