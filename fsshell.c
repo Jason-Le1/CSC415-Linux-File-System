@@ -392,6 +392,7 @@ int cmd_mv (int argcnt, char *argvec[])
 		} while (readcnt == BUFFERLEN);
 	b_close (testfs_src_fd);
 	b_close (testfs_dest_fd);
+	fs_delete(src);
 #endif
 	return 0;
 	}
