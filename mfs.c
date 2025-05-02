@@ -729,7 +729,7 @@ int fs_isDir(char * pathname){
 		directoryCheck = 1;
 	}
 	//if is a directory , set it to 1.
-	if(isDirectoryEntryADirectory(&info.parent[info.index])){
+	else if(isDirectoryEntryADirectory(&info.parent[info.index])){
 		directoryCheck = 1;
 	}
 
