@@ -641,29 +641,29 @@ fdDir * fs_opendir(const char *pathname){
 	}
 
 
-	if(!isDirectoryEntryADirectory(&info.parent[info.index])){
+	FileDirectory *loadArray = NULL;
+
+	if(info.index == -2){
+		loadArray = info.parent;
+	}
+	else{
+		if(!isDirectoryEntryADirectory(&info.parent[info.index])){
+		free(info.parent);
+		free(path);
+		return NULL;
+		}
+		//load the target folder
+	loadArray = loadDirectory(&info.parent[info.index]);
+	if(!loadArray){
 		free(info.parent);
 		free(path);
 		return NULL;
 	}
-    
-	int rootSize = sizeof(FileDirectory);
 
-    int blockSize = VCBPtr->blockSize;
-
-    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
-
-    int dirBlock = (dirSize + (blockSize - 1))/ (blockSize); //calculate how many block we need
-	//track the status of currently open directories
-	
-	//load the target folder
-	FileDirectory *loadArray = loadDirectory(&info.parent[info.index]);
-	if(loadArray == NULL){
-		free(path);
-		return NULL;
+	free(info.parent);
 	}
 
-
+	//track the status of currently open directories
 	fdDir *dirArray = (fdDir*)malloc(sizeof(fdDir)); 
 	if(dirArray == NULL){
 		free(path);
@@ -682,7 +682,7 @@ fdDir * fs_opendir(const char *pathname){
 	// link to current directory entry
 	dirArray->di = dirItem;
 	// set size of each directory entry for reading
-	dirArray->d_reclen = rootSize; 
+	dirArray->d_reclen = sizeof(FileDirectory); 
 	//start reading from the the first item in this directory
 	dirArray->dirEntryPosition = 0;
 
