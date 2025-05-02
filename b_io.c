@@ -279,9 +279,57 @@ int b_write (b_io_fd fd, char * buffer, int count)
 
 	//return the bytes written. it should match the count given
 	if(totalBytesWritten != count){
+	
+	if(count < 0){
 		printf("bytes copied does not match bytes required in b_write");
 		return -1;
 	}
+	}
+
+	if(count != 0){
+		printf("bytes copied does not match bytes required in b_write");
+		return -1;
+	}
+
+	ppinfo info;
+
+	char* path;
+	
+	path = malloc(strlen(fcbArray[fd].fi->name) + 1);
+
+	if(path == NULL){
+		return -1;
+	}
+
+	strcpy(path,fcbArray[fd].fi->name);
+	
+	if(parsePath(path,&info) != 0){
+		if(info.parent!=NULL){
+			free(info.parent);
+		}
+		free(path);
+		return -1;
+	}	
+
+	FileDirectory *loadArray = &info.parent[info.index];
+	
+	int rootSize = sizeof(FileDirectory);
+
+    int blockSize = VCBPtr->blockSize;
+
+    int dirSize = MAX_DIRECTORY_SIZE * rootSize;
+
+    int dirBlock = (dirSize + (blockSize - 1))/ (blockSize); //calculate how many block we need
+	//update the file size and last modified time
+    loadArray->size = fcbArray[fd].fi->size;
+	loadArray->timeModified = time(NULL);
+
+	//write the updated directory block to the disk
+    LBAwrite(info.parent, dirBlock, info.parent[0].location);
+
+
+	free(info.parent);
+	free(path);
 
 	return totalBytesWritten;
 	}
@@ -389,6 +437,10 @@ int b_close (b_io_fd fd)
   //validates the file descriptor
     if (0 > fd || fd >= MAXFCBS || NULL == fcbArray[fd].fi)
         return -1;
+	//If any unwritten data in buffer , write it to the disk before close.
+	if(fcbArray[fd].index != 0){
+		LBAwrite(fcbArray[fd].buf, 1, fcbArray[fd].currentBlockIndex + fcbArray[fd].fi->location);
+	}
     //frees the internal buffer
     if (fcbArray[fd].buf != NULL)
     {
