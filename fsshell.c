@@ -381,14 +381,41 @@ int cmd_mv (int argcnt, char *argvec[])
 			printf("Usage: mv srcfile [destfile]\n");
 			return (-1);
 		}
-	
-	
+		
+	//check if the path is a directory
+	if(fs_isDir(dest)){
+		//finds the last '/' in the source path
+		char * base = strrchr(src, '/');
+		const char *fileName;
+
+		//take the part after '/' is found
+		if(base != NULL){
+			fileName = base + 1;
+		}
+		//the entire source name is the file name
+		else{
+			fileName = src;
+		}
+
+		//create a new path and then update to that path
+		static char fullPath[1024];
+		snprintf(fullPath, sizeof(fullPath), "%s/%s", dest, fileName);
+		dest = fullPath;
+	}
+
+
+
 	testfs_src_fd = b_open (src, O_RDONLY);
 	testfs_dest_fd = b_open (dest, O_WRONLY | O_CREAT | O_TRUNC);
 	do 
 		{
-		readcnt = b_read (testfs_src_fd, buf, BUFFERLEN);
-		b_write (testfs_dest_fd, buf, readcnt);
+			readcnt = b_read (testfs_src_fd, buf, BUFFERLEN);
+			//conditional to skip error message for empty source file
+			//in b_write
+			if(readcnt > 0){
+				b_write (testfs_dest_fd, buf, readcnt);
+
+			}
 		} while (readcnt == BUFFERLEN);
 	b_close (testfs_src_fd);
 	b_close (testfs_dest_fd);
@@ -842,6 +869,7 @@ int main (int argc, char * argv[])
 	
 	while (1)
 		{
+		printf("\n");
 		cmdin = readline("Prompt > ");
 #ifdef COMMAND_DEBUG
 		printf ("%s\n", cmdin);

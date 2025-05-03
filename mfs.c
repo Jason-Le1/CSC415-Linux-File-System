@@ -377,8 +377,6 @@ int fs_CREATE(const char *pathname){
 		return -1;
 	}
 
-	printf("Creating file '%s' at location %d (parent location: %d)\n", start->name, start->location, info.parent[0].location);
-
 	//check for successful LBAwrite
     if(LBAwrite(info.parent, dirBlock, info.parent[0].location) < dirBlock){
 		printf("LBAwrite failed in fs_create");
