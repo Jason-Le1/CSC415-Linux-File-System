@@ -762,7 +762,7 @@ struct fs_diriteminfo *fs_readdir(fdDir *dirp){
 	FileDirectory *end =  dirp->directory + MAX_DIRECTORY_SIZE;
 	// check each entry until we find a valid one or hit the end
 	while(start < end){
-		if(start->name[0] != '\0'){
+		if(start->name[0] != '\0'&& start->fileType == FT_REGFILE || start->fileType == FT_DIRECTORY){
 			strncpy(dirp->di->d_name, start->name, MAX_NAME_LENGTH);
 			dirp->di->d_name[MAX_NAME_LENGTH - 1 ] = '\0';
 			dirp->di->d_reclen = sizeof(struct fs_diriteminfo);
