@@ -588,14 +588,16 @@ int fs_rmdir(const char *pathname){
 
 	free(currentDirectory);
 
-	//remove the entry from parent directory
-	memset(directoryToRemove, 0, sizeof(FileDirectory));
-
 	//free data block in the same directory
 	if(freeBlock(directoryToRemove->location) != 0){
 		free(filePathCopy);
 		return -1;
 	}
+	
+	//remove the entry from parent directory
+	memset(directoryToRemove, 0, sizeof(FileDirectory));
+
+
 
 	//write and update parent directory
 	int rootSize = sizeof(FileDirectory);
