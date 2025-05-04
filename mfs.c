@@ -118,7 +118,7 @@ int fs_delete(char *filename)
 		free(path);
 		return -1;
 	}
-
+	//find the file in the parent directory
 	int find = findInDirectory(info.parent, info.lastElementName);
 
 	if (find < 0)
@@ -137,17 +137,18 @@ int fs_delete(char *filename)
 	int dirBlock = (dirSize + (blockSize - 1)) / (blockSize); // calculate how many block we need
 
 	FileDirectory *start = &(info.parent[find]);
-
+	// make sure we are deleting a file
 	if (start->fileType != FT_REGFILE)
 	{
 		free(info.parent);
 		free(path);
 		return -1;
 	}
-
+	//free the block
 	freeBlock(start->location);
+	// clear the file's directory entry
 	memset(start, 0, sizeof(FileDirectory));
-
+	// write back to disk
 	LBAwrite(info.parent, dirBlock, info.parent[0].location);
 
 	free(info.parent);
@@ -826,7 +827,7 @@ struct fs_diriteminfo *fs_readdir(fdDir *dirp)
 	// check each entry until we find a valid one or hit the end
 	while (start < end)
 	{
-		if (start->name[0] != '\0' && start->fileType == FT_REGFILE || start->fileType == FT_DIRECTORY)
+		if (start->name[0] != '\0' && (start->fileType == FT_REGFILE || start->fileType == FT_DIRECTORY))
 		{
 			strncpy(dirp->di->d_name, start->name, MAX_NAME_LENGTH);
 			dirp->di->d_name[MAX_NAME_LENGTH - 1] = '\0';
