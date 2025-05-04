@@ -80,7 +80,10 @@ int fs_setcwd(char *pathname)
 	return -1;
 }
 
-// delete function
+// Delete a regular file by locating  it through parsepath(), 
+// checking its type, freeing its data block, clearing its 
+// directory entry, and writing the updated directory back to disk.
+// Return 0 on success, -1 otherwise.
 int fs_delete(char *filename)
 {
 	if (filename == NULL)
@@ -307,6 +310,11 @@ int fs_mkdir(const char *pathname, mode_t mode)
 	return 0;
 }
 
+//Creates a new empty file by parsing the given path, checking for 
+// name conflicts, and allocating a new block. If space is available,
+// it fills in the file metadata and inserts it into the parent directory.
+// Finally, it writes the updated directory to disk. 
+// Returns 0 on success, -1 otherwise.
 int fs_CREATE(const char *pathname)
 {
 	// check for valid pathnames
@@ -429,6 +437,8 @@ int fs_CREATE(const char *pathname)
 
 	return 0;
 }
+
+
 // a helper method to truncate a file to size 0
 int fs_TRUNC(const char *pathname)
 {
@@ -872,6 +882,10 @@ int fs_closedir(fdDir *dirp)
 
 	return 0;
 }
+
+// Checks whether the given path refers to a valid file. 
+// It parses the file name and looks at the final location.
+// Return 1 if it is a file, 0 if not and -1 on error.
 int fs_isFile(char *filename)
 {
 	if (filename == NULL)
@@ -967,7 +981,13 @@ int fs_stat(const char *path, struct fs_stat *buf)
 	return 0;
 }
 
-//
+
+// Breaks a path into components to locate the final target and 
+// its parent folder. It loads and traverses through directories 
+// one by one. On success, it fills the ppi structure, where parent 
+// points to the parent folder, index is the position of the target,
+// and lastElementName stores the name of the folder.
+// Return 0 on success, -1 or -2 otherwise.
 int parsePath(char *path, ppinfo *ppi)
 {
 	if (path == NULL || ppi == NULL)
@@ -1054,6 +1074,12 @@ int parsePath(char *path, ppinfo *ppi)
 	}
 }
 
+
+// This function returns a copy of the file or folder metadata 
+// at the given path.If the path is root , it builds and returns
+// a root directory object. Otherwise, it parses the path and 
+// copies its information into FileDirectorystructure. 
+// Return a pointer on success, NULL otherwise.
 FileDirectory *GetFileInfo(char *pathname)
 {
 	if (pathname == NULL)
