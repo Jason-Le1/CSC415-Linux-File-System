@@ -25,6 +25,15 @@
 
 VolumeControlBlock *VCBPtr = NULL;
 
+
+// This function returns 0 on successful return. 
+// It takes as a parameter the amount of blocks in the 
+// VCB and the size of said blocks. 
+// It allocates and loads the VCB. Does a check to see 
+// if the file system is initialized already. 
+// Initiates the VCB fields, free space bitmap, initializes the root directory. 
+// Allocates the root directory blocks. Creates root/default entries. 
+// After all the above, write to disk and do a cleanup.
 int initFileSystem(uint64_t numberOfBlocks, uint64_t blockSize)
 {
 	printf("Initializing File System with %ld blocks with a block size of %ld\n", numberOfBlocks, blockSize);
@@ -150,6 +159,7 @@ int initFileSystem(uint64_t numberOfBlocks, uint64_t blockSize)
 	return 0;
 }
 
+
 // helps release the memory cleanly
 void exitFileSystem()
 {
@@ -160,6 +170,7 @@ void exitFileSystem()
 		VCBPtr = NULL;
 	}
 }
+
 
 // This funciton calculates the amount of blocks that the bitmap needs and tracks what
 // is in use. It does this by initializing the bitmap and writes it to disk. It then
@@ -218,6 +229,11 @@ int initializeFreeSpace(unsigned int totalBlocks, unsigned int blockSize, Volume
 	return 0;
 }
 
+
+//Checks the free space bitmap and finds the first 
+//free block not in use,and marks it as in use. 
+//It then updates the free space bitmap by writing 
+//to disk and returns a block number. 
 int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeControlBlock *VCB)
 {
 
@@ -258,7 +274,12 @@ int allocateBlock(unsigned int totalBlocks, unsigned int blockSize, VolumeContro
 	return -1;
 }
 
-// this function free specific blocks in the file system
+
+//This function frees a designated block by first validating the block 
+//within range and calculating its total size and blocks used. 
+//It would load the free space bitmap from the disk and then
+//locate the bit for the block. The block is then freed by clearing 
+//the bit and updating the VCB. It would then be written back to disk.
 int freeBlock(int num)
 {
 	// check for value block range
