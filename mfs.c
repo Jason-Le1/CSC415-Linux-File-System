@@ -1,5 +1,5 @@
 /**************************************************************
- * Class::  CSC-415-03 Spring 2024
+ * Class::  CSC-415-03 Spring 2025
  * Name:: Jason Le, Cheuk Lun Tang, Rudy Liu, Bigyan Shrestha
  * Student IDs:: 923407560, 923232372, 912523864
  * GitHub-Name:: Jason-Le1
@@ -8,8 +8,8 @@
  *
  * File:: mfs.c
  *
- * Description::
- *
+ * Description:: Implements core file and directory operations
+ *               for a file system.
  *
  **************************************************************/
 
